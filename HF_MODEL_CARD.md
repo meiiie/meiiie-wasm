@@ -17,6 +17,7 @@ tags:
 ---
 
 <div align="center">
+  <img src="assets/icon-192.png" alt="Meiiie 1B v4 · Neko Core Logo" width="96" />
   <h1>Meiiie 1B v4 · Pure C++ AVX2 &amp; WebAssembly SIMD128 (Q4_0)</h1>
   <p><b>A 1.06B-Parameter From-Scratch Vietnamese Language Model Running 100% in the Browser</b><br/>by <b>Neko Core</b></p>
 

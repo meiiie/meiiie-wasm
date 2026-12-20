@@ -2,7 +2,8 @@
 
 Pure C++17 AVX2 and WebAssembly SIMD128 inference engine for **Meiiie 1B v4**, a pure from-scratch Vietnamese language model (`1.06B` parameters, `25B` Vietnamese tokens) running 100% locally in the browser with zero server inference cost.
 
-**Live demo (runs directly on your CPU):** https://meiiie.holilihu.online
+**Live demo (runs directly on your CPU):** https://meiiie.holilihu.online  
+**Quantized weights (Hugging Face):** https://huggingface.co/hacamy123456/Meiiie-1B-v4-WASM
 
 ## Why a Custom Engine?
 
