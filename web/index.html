@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>Meiiie · Mô hình ngôn ngữ thuần Việt chạy trên trình duyệt</title>
+  <link rel="icon" href="./assets/favicon.ico" />
+  <link rel="apple-touch-icon" href="./assets/icon-192.png" />
+  <link rel="stylesheet" href="./app.css?v=2" />
+</head>
+<body>
+  <div id="shell" class="shell" data-view="home">
+    <aside class="pane pane-home">
+      <div class="topbar">
+        <div class="brand">
+          <div class="brand-avatar"><img src="./assets/icon.svg" alt="Meiiie" /></div>
+          <span class="brand-name">Meiiie</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button id="statusChip" class="status-chip" data-state="idle" type="button" title="Trạng thái tải trọng số">
+            <span class="dot"></span>
+            <span id="statusText">Đang kiểm tra...</span>
+          </button>
+          <button id="newChatBtn" class="icon-btn" type="button" title="Cuộc trò chuyện mới" aria-label="Cuộc trò chuyện mới">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="home-scroll">
+        <div class="section-head">
+          <span><strong>Bot &amp; nhóm</strong> &nbsp;2</span>
+          <span>100% Trên Máy</span>
+        </div>
+
+        <div id="mascotGrid" class="mascot-grid"></div>
+
+        <section id="lifecycleCard" class="lifecycle-card">
+          <div class="lc-top">
+            <div>
+              <div id="lcTitle" class="lc-title">Đang kiểm tra bộ nhớ đệm trình duyệt...</div>
+              <div id="lcDesc" class="lc-desc">Meiiie 1B v4 Q4 (634.8 MB) chạy trực tiếp bằng WebAssembly SIMD128 trên CPU máy bạn.</div>
+            </div>
+          </div>
+          <div id="lcNotice" class="lc-notice hidden"></div>
+          <div id="lcProgressWrap" style="display:none;">
+            <div class="progress-track"><div id="lcProgressFill" class="progress-fill"></div></div>
+            <div class="progress-meta" style="margin-top:6px;">
+              <span id="lcProgressLeft">0 / 634.8 MB</span>
+              <span id="lcProgressRight">0/40 phần</span>
+            </div>
+          </div>
+          <div class="lc-actions">
+            <button id="lcPrimaryBtn" class="btn" type="button">Tải &amp; Khởi chạy (635 MB)</button>
+            <button id="lcPauseBtn" class="btn ghost" type="button" style="display:none;">Tạm dừng</button>
+            <button id="lcPurgeBtn" class="btn danger" type="button" style="display:none;">Xóa cache</button>
+          </div>
+        </section>
+
+        <div id="botList" class="bot-list"></div>
+      </div>
+
+      <div class="search-bar-wrap">
+        <label class="search-pill">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="searchInput" type="search" placeholder="Tìm bot, tin nhắn..." autocomplete="off" />
+        </label>
+      </div>
+    </aside>
+
+    <section class="pane pane-chat">
+      <header class="chat-header">
+        <button id="backBtn" class="icon-btn btn-back-mobile" type="button" aria-label="Quay lại">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+
+        <button id="chatPill" class="chat-pill" type="button">
+          <span id="chatAvatar"></span>
+          <span class="chat-pill-info">
+            <span id="chatName" class="chat-pill-name">Meiiie · Hồn Tản Văn (PoE)</span>
+            <span id="chatStatus" class="chat-pill-status">WASM SIMD</span>
+          </span>
+        </button>
+
+        <button id="moreBtn" class="icon-btn" type="button" title="Quản lý trọng số &amp; bộ nhớ" aria-label="Cài đặt bộ nhớ">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+        </button>
+      </header>
+
+      <main id="messages" class="messages"></main>
+
+      <div class="composer-zone">
+        <div class="quick-strip">
+          <span id="quickInfo">Meiiie 1B v4 · Hồn Tản Văn (PoE)</span>
+          <div class="quick-strip-actions">
+            <button id="switchBotBtn" class="mini-pill" type="button">Đổi bản</button>
+            <button id="resetConvBtn" class="mini-pill" type="button">Làm mới</button>
+          </div>
+        </div>
+        <div class="composer-pill">
+          <textarea id="composer" rows="1" placeholder="Hỏi Meiiie..."></textarea>
+          <button id="sendBtn" class="send-circle" type="button" aria-label="Gửi"></button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="storageModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <h3 id="modalTitle">Bộ nhớ &amp; Vòng đời tải Meiiie 1B v4</h3>
+      <div>
+        <div class="modal-row"><span>Nhân suy luận</span><strong>meiiie.wasm (96.6 KB)</strong></div>
+        <div class="modal-row"><span>Khả năng trình duyệt</span><strong id="modalSimdState">...</strong></div>
+        <div class="modal-row"><span>Bộ nhớ đệm trọng số</span><strong id="modalCacheState">0/40 phần</strong></div>
+        <div class="modal-row"><span>Hạn mức trình duyệt</span><strong id="modalQuotaState">...</strong></div>
+        <div class="modal-row"><span>Quyền riêng tư</span><strong>100% cục bộ · 0 máy chủ</strong></div>
+      </div>
+      <div class="lc-actions" style="justify-content:flex-end;">
+        <button id="modalLoadBtn" class="btn" type="button">Tải &amp; Khởi chạy</button>
+        <button id="modalPurgeBtn" class="btn danger" type="button">Xóa 635 MB cache</button>
+        <button id="modalCloseBtn" class="btn ghost" type="button">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js?v=2"></script>
+</body>
+</html>

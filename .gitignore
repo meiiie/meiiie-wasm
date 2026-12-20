@@ -1,0 +1,11 @@
+*.mbin
+*.pt
+*.dll
+*.lib
+*.exp
+*.obj
+*.pdb
+__pycache__/
+.pytest_cache/
+node_modules/
+.DS_Store
