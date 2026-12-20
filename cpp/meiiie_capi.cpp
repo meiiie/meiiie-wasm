@@ -14,13 +14,45 @@
 
 static std::string g_last_err;
 
+#if defined(__wasm__)
+static uint8_t* g_wasm_large_ptr = nullptr;
+static size_t g_wasm_large_cap = 0;
+static bool g_wasm_large_busy = false;
+#endif
+
 extern "C" {
 
 MEIIIE_EXPORT void* meiiie_alloc(size_t n_bytes) {
+#if defined(__wasm__)
+    if (n_bytes >= (32u << 20)) {
+        if (!g_wasm_large_busy && g_wasm_large_ptr && g_wasm_large_cap >= n_bytes) {
+            g_wasm_large_busy = true;
+            return g_wasm_large_ptr;
+        }
+        const size_t pages = (n_bytes + 65535u) >> 16;
+        const size_t prev_pages = __builtin_wasm_memory_grow(0, pages);
+        if (prev_pages == static_cast<size_t>(-1)) {
+            return nullptr;
+        }
+        uint8_t* ptr = reinterpret_cast<uint8_t*>(prev_pages << 16);
+        if (!g_wasm_large_busy) {
+            g_wasm_large_ptr = ptr;
+            g_wasm_large_cap = pages << 16;
+            g_wasm_large_busy = true;
+        }
+        return ptr;
+    }
+#endif
     return std::malloc(n_bytes > 0 ? n_bytes : 1);
 }
 
 MEIIIE_EXPORT void meiiie_free(void* ptr) {
+#if defined(__wasm__)
+    if (ptr && ptr == g_wasm_large_ptr) {
+        g_wasm_large_busy = false;
+        return;
+    }
+#endif
     std::free(ptr);
 }
 

@@ -1,11 +1,11 @@
 const EXACT_FILES = {
-  "/": { key: "wasm_aurora/index.html", type: "text/html; charset=utf-8", cache: "public, max-age=180" },
-  "/index.html": { key: "wasm_aurora/index.html", type: "text/html; charset=utf-8", cache: "public, max-age=180" },
-  "/app": { key: "wasm_aurora/index.html", type: "text/html; charset=utf-8", cache: "public, max-age=180" },
-  "/app/": { key: "wasm_aurora/index.html", type: "text/html; charset=utf-8", cache: "public, max-age=180" },
+  "/": { key: "wasm_aurora/index.html", type: "text/html; charset=utf-8", cache: "no-cache, must-revalidate", noCache: true },
+  "/index.html": { key: "wasm_aurora/index.html", type: "text/html; charset=utf-8", cache: "no-cache, must-revalidate", noCache: true },
+  "/app": { key: "wasm_aurora/index.html", type: "text/html; charset=utf-8", cache: "no-cache, must-revalidate", noCache: true },
+  "/app/": { key: "wasm_aurora/index.html", type: "text/html; charset=utf-8", cache: "no-cache, must-revalidate", noCache: true },
   "/favicon.ico": { key: "wasm_aurora/favicon.ico", type: "image/x-icon", cache: "public, max-age=604800" },
   "/manifest.webmanifest": { key: "wasm_aurora/manifest.webmanifest", type: "application/manifest+json; charset=utf-8", cache: "public, max-age=86400" },
-  "/meiiie.wasm": { key: "wasm/meiiie.wasm", type: "application/wasm", cache: "public, max-age=86400" },
+  "/meiiie.wasm": { key: "wasm/meiiie.wasm", type: "application/wasm", cache: "public, max-age=300" },
   "/tokenizer.json": { key: "wasm/tokenizer.json", type: "application/json; charset=utf-8", cache: "public, max-age=86400" },
   "/meiiie_1b_v4_q4.mbin": {
     key: "wasm/meiiie_1b_v4_q4.mbin",
@@ -100,7 +100,7 @@ export default {
     }
 
     const hasRange = request.headers.has("range");
-    if (!entry.large && !hasRange) {
+    if (!entry.large && !entry.noCache && !hasRange) {
       const cacheKey = new Request(url.toString(), { method: "GET" });
       const hit = await caches.default.match(cacheKey);
       if (hit) return hit;

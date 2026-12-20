@@ -9,7 +9,7 @@ const SIMD_PROBE_WASM = new Uint8Array([
   0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
   0x01, 0x05, 0x01, 0x60, 0x00, 0x01, 0x7b,
   0x03, 0x02, 0x01, 0x00,
-  0x0a, 0x0a, 0x01, 0x08, 0x00, 0x41, 0x00, 0xfd, 0x0f, 0x0b,
+  0x0a, 0x08, 0x01, 0x06, 0x00, 0x41, 0x00, 0xfd, 0x0f, 0x0b,
 ]);
 const TURN_LEAK_RE = /\n\s*(?:Người\s+đối\s+diện|Mình\s+(?:đáp|nghĩ|trả\s+lời)|Bạn\s+(?:nói|hỏi)|(?:Anh|Cô)\s+ấy\s+(?:đáp|hỏi|nói))/i;
 
@@ -230,20 +230,6 @@ async function initEngine({ wasmUrl, tokenizerUrl, weightsUrl, maxKvLen }) {
       if (piece.includes('"') || piece.includes("\u201d")) quoteStopIds.push(i);
     }
 
-    if (!wasm) {
-      const wasmBytes = await wasmRes.arrayBuffer();
-      const inst = await WebAssembly.instantiate(wasmBytes, makeWasiImports());
-      wasm = inst.instance.exports;
-      mem = wasm.memory;
-      if (typeof wasm._initialize === "function") wasm._initialize();
-    }
-
-    freeWasmAllocations();
-    weightsPtr = wasm.meiiie_alloc(totalBytes);
-    if (!weightsPtr) {
-      throw new Error("Trình duyệt không cấp phát đủ ~850 MB bộ nhớ WASM. Hãy đóng bớt tab hoặc mở trên máy tính.");
-    }
-
     let cache = null;
     try { cache = await caches.open(CACHE_NAME); } catch (_) {}
 
@@ -274,34 +260,45 @@ async function initEngine({ wasmUrl, tokenizerUrl, weightsUrl, maxKvLen }) {
       });
     };
 
-    for (let i = 0; i < totalParts; i++) {
-      if (signal.aborted) throw new DOMException("Aborted", "AbortError");
-      const start = i * CHUNK_SIZE;
-      const end = Math.min(totalBytes - 1, start + CHUNK_SIZE - 1);
-      const expLen = end - start + 1;
-      const key = chunkCacheKey(i);
+    if (cache) {
+      for (let i = 0; i < totalParts; i++) {
+        if (signal.aborted) throw new DOMException("Aborted", "AbortError");
+        const start = i * CHUNK_SIZE;
+        const end = Math.min(totalBytes - 1, start + CHUNK_SIZE - 1);
+        const expLen = end - start + 1;
+        const key = chunkCacheKey(i);
 
-      let chunk = null;
-      let hitCache = false;
-      if (cache) {
+        let hitCache = false;
         try {
           const cachedResp = await cache.match(key);
           if (cachedResp) {
-            const ab = await cachedResp.arrayBuffer();
-            if (ab.byteLength === expLen) {
-              chunk = new Uint8Array(ab);
-              hitCache = true;
-              cachedPartsHit++;
-              loadedBytes += expLen;
+            const cl = Number(cachedResp.headers.get("content-length") || 0);
+            if (cl === expLen) {
+              if (i === 0) {
+                const headBuf = new Uint8Array(await cachedResp.arrayBuffer());
+                const magic = new TextDecoder().decode(headBuf.subarray(0, 8));
+                if (magic !== EXPECTED_MAGIC) {
+                  try { await cache.delete(key); } catch (_) {}
+                } else {
+                  hitCache = true;
+                }
+              } else {
+                hitCache = true;
+              }
             }
           }
         } catch (_) {}
-      }
 
-      if (!chunk) {
+        if (hitCache) {
+          cachedPartsHit++;
+          loadedBytes += expLen;
+          emitProgress(i + 1, true, i === totalParts - 1 || i === 0);
+          continue;
+        }
+
         let partReceived = 0;
         const baseLoaded = loadedBytes;
-        chunk = await fetchRangeWithRetry(weightsUrl, start, end, signal, (delta) => {
+        let chunk = await fetchRangeWithRetry(weightsUrl, start, end, signal, (delta) => {
           partReceived += delta;
           loadedBytes = baseLoaded + partReceived;
           netBytes += delta;
@@ -314,30 +311,88 @@ async function initEngine({ wasmUrl, tokenizerUrl, weightsUrl, maxKvLen }) {
             throw new Error(`Tệp trọng số hỏng định dạng (magic=${magic}, kỳ vọng ${EXPECTED_MAGIC}).`);
           }
         }
-        if (cache) {
-          try {
-            await cache.put(
-              key,
-              new Response(chunk, {
-                headers: {
-                  "Content-Type": "application/octet-stream",
-                  "Content-Length": String(expLen),
-                },
-              })
-            );
-          } catch (_) {}
+        try {
+          await cache.put(
+            key,
+            new Response(chunk, {
+              headers: {
+                "Content-Type": "application/octet-stream",
+                "Content-Length": String(expLen),
+              },
+            })
+          );
+        } catch (ce) {
+          cache = null;
+          chunk = null;
+          throw new Error(`Không lưu được mảnh ${i + 1}/40 vào bộ nhớ đệm (${ce && ce.message ? ce.message : ce}).`);
         }
-      } else if (i === 0) {
-        const magic = new TextDecoder().decode(chunk.subarray(0, 8));
-        if (magic !== EXPECTED_MAGIC) {
-          if (cache) { try { await cache.delete(key); } catch (_) {} }
-          throw new Error("Phát hiện mảnh cache đầu tiên bị lỗi. Hãy bấm Tải lại để tự sửa.");
-        }
+        chunk = null;
+        emitProgress(i + 1, false, i === totalParts - 1);
       }
 
-      new Uint8Array(mem.buffer, weightsPtr + start, expLen).set(chunk);
-      chunk = null;
-      emitProgress(i + 1, hitCache, i === totalParts - 1 || hitCache);
+      self.postMessage({ type: "status", stage: "parse", message: "Đang nạp 634.8 MB từ bộ nhớ đệm vào WASM..." });
+      if (!wasm) {
+        const wasmBytes = await wasmRes.arrayBuffer();
+        const inst = await WebAssembly.instantiate(wasmBytes, makeWasiImports());
+        wasm = inst.instance.exports;
+        mem = wasm.memory;
+        if (typeof wasm._initialize === "function") wasm._initialize();
+      }
+      freeWasmAllocations();
+      weightsPtr = wasm.meiiie_alloc(totalBytes);
+      if (!weightsPtr) {
+        throw new Error("Trình duyệt không cấp phát đủ ~710 MB bộ nhớ WASM. 40/40 mảnh đã được lưu sẵn; hãy đóng bớt tab hoặc mở trên máy tính.");
+      }
+      for (let i = 0; i < totalParts; i++) {
+        const start = i * CHUNK_SIZE;
+        const end = Math.min(totalBytes - 1, start + CHUNK_SIZE - 1);
+        const expLen = end - start + 1;
+        const cachedResp = await cache.match(chunkCacheKey(i));
+        if (!cachedResp) throw new Error(`Thiếu mảnh cache ${i + 1}/40. Hãy bấm Tải tiếp.`);
+        const ab = await cachedResp.arrayBuffer();
+        if (ab.byteLength !== expLen) {
+          try { await cache.delete(chunkCacheKey(i)); } catch (_) {}
+          throw new Error(`Mảnh cache ${i + 1}/40 sai kích thước. Hãy bấm Tải tiếp.`);
+        }
+        new Uint8Array(mem.buffer, weightsPtr + start, expLen).set(new Uint8Array(ab));
+      }
+    } else {
+      if (!wasm) {
+        const wasmBytes = await wasmRes.arrayBuffer();
+        const inst = await WebAssembly.instantiate(wasmBytes, makeWasiImports());
+        wasm = inst.instance.exports;
+        mem = wasm.memory;
+        if (typeof wasm._initialize === "function") wasm._initialize();
+      }
+      freeWasmAllocations();
+      weightsPtr = wasm.meiiie_alloc(totalBytes);
+      if (!weightsPtr) {
+        throw new Error("Trình duyệt không cấp phát đủ ~710 MB bộ nhớ WASM. Hãy đóng bớt tab hoặc mở trên máy tính.");
+      }
+      for (let i = 0; i < totalParts; i++) {
+        if (signal.aborted) throw new DOMException("Aborted", "AbortError");
+        const start = i * CHUNK_SIZE;
+        const end = Math.min(totalBytes - 1, start + CHUNK_SIZE - 1);
+        const expLen = end - start + 1;
+        let partReceived = 0;
+        const baseLoaded = loadedBytes;
+        let chunk = await fetchRangeWithRetry(weightsUrl, start, end, signal, (delta) => {
+          partReceived += delta;
+          loadedBytes = baseLoaded + partReceived;
+          netBytes += delta;
+          emitProgress(i + 1, false, false);
+        });
+        loadedBytes = baseLoaded + expLen;
+        if (i === 0) {
+          const magic = new TextDecoder().decode(chunk.subarray(0, 8));
+          if (magic !== EXPECTED_MAGIC) {
+            throw new Error(`Tệp trọng số hỏng định dạng (magic=${magic}, kỳ vọng ${EXPECTED_MAGIC}).`);
+          }
+        }
+        new Uint8Array(mem.buffer, weightsPtr + start, expLen).set(chunk);
+        chunk = null;
+        emitProgress(i + 1, false, i === totalParts - 1);
+      }
     }
 
     self.postMessage({ type: "status", stage: "parse", message: "Đang dựng đồ thị Meiiie-1B v4 và cấp phát KV-cache..." });
@@ -596,7 +651,7 @@ function sampleTopP(scores, banned, temperature, topP, minP) {
   return topIdx[0];
 }
 
-function generateReply({ messages, mode, requestId }) {
+async function generateReply({ messages, mode, requestId }) {
   if (!modelPtr || genInFlight) return;
   genInFlight = true;
   genAbort = false;
@@ -716,6 +771,7 @@ function generateReply({ messages, mode, requestId }) {
         self.postMessage({ type: "delta", requestId, text: clean.slice(emitted.length) });
         emitted = clean;
       }
+      await new Promise((r) => setTimeout(r, 0));
     }
 
     if (genAbort) stopReason = "cancelled";
@@ -748,7 +804,7 @@ self.onmessage = async (ev) => {
     else if (msg.type === "init") await initEngine(msg);
     else if (msg.type === "pause_download") {
       if (downloadAbort) downloadAbort.abort();
-    } else if (msg.type === "generate") generateReply(msg);
+    } else if (msg.type === "generate") await generateReply(msg);
     else if (msg.type === "stop") genAbort = true;
     else if (msg.type === "clear_cache") {
       if (downloadAbort) downloadAbort.abort();

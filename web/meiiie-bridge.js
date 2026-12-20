@@ -7,7 +7,7 @@
   const params = new URLSearchParams(location.search);
   const WEIGHTS_URL = params.get("weights") || "/meiiie_1b_v4_q4.mbin";
   const TOKENIZER_URL = params.get("tokenizer") || "/tokenizer.json";
-  const WASM_URL = "/meiiie.wasm";
+  const WASM_URL = "/meiiie.wasm?v=wasm2";
 
   try {
     if (!localStorage.getItem("neko-aurora-lang")) {
@@ -219,16 +219,18 @@
     if (isIOS) {
       return {
         warn: true,
-        text: "Safari iOS giới hạn RAM mỗi tab (~1 GB) nên nạp 635 MB có thể khiến tab tự tải lại. Trải nghiệm mượt nhất trên máy tính (Chrome/Edge/Firefox) hoặc Android RAM >= 8 GB.",
+        isIOS: true,
+        text: "Bản WASM mới đã tối ưu RAM xuống ~710 MB (KV 512) và tải vào cache trước khi nạp RAM. Trên iPhone đời mới (6-8 GB RAM) có thể thử chạy trực tiếp; nếu Safari tự tải lại tab do giới hạn bộ nhớ, hãy dùng máy tính hoặc Android RAM >= 8 GB.",
       };
     }
     if (memGb > 0 && memGb <= 4) {
       return {
         warn: true,
-        text: `Thiết bị báo ~${memGb} GB RAM. Hãy đóng bớt các tab khác trước khi nạp 635 MB vào bộ nhớ WASM.`,
+        isIOS: false,
+        text: `Thiết bị báo ~${memGb} GB RAM. Hãy đóng bớt các tab khác trước khi nạp ~710 MB vào bộ nhớ WASM.`,
       };
     }
-    return { warn: false, text: "" };
+    return { warn: false, isIOS: false, text: "" };
   }
 
   const deviceGuard = detectDeviceGuard();
@@ -253,7 +255,7 @@
 
   function ensureWorker() {
     if (wasmWorker) return wasmWorker;
-    wasmWorker = new Worker("/app/worker.js?v=wasm1", { type: "module" });
+    wasmWorker = new Worker("/app/worker.js?v=wasm2", { type: "module" });
     wasmWorker.onmessage = (ev) => handleWorkerMessage(ev.data || {});
     wasmWorker.onerror = (err) => {
       lastError = `Lỗi Worker WASM: ${err.message || "không xác định"}`;
@@ -271,13 +273,13 @@
     lastError = "";
     engineState = "downloading";
     syncLifecycleUi();
-    const isDesktop = !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
+    const isDesktop = !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "") && !deviceGuard.isIOS;
     wasmWorker.postMessage({
       type: "init",
       wasmUrl: WASM_URL,
       tokenizerUrl: TOKENIZER_URL,
       weightsUrl: WEIGHTS_URL,
-      maxKvLen: isDesktop ? 1536 : 1024,
+      maxKvLen: deviceGuard.isIOS ? 512 : (isDesktop ? 1536 : 768),
     });
   }
 
