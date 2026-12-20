@@ -1,22 +1,12 @@
-const ALLOWLIST = {
-  "/": { key: "wasm/index.html", type: "text/html; charset=utf-8", cache: "public, max-age=180" },
-  "/index.html": { key: "wasm/index.html", type: "text/html; charset=utf-8", cache: "public, max-age=180" },
-  "/app.css": { key: "wasm/app.css", type: "text/css; charset=utf-8", cache: "public, max-age=300" },
-  "/app.js": { key: "wasm/app.js", type: "application/javascript; charset=utf-8", cache: "public, max-age=300" },
-  "/worker.js": { key: "wasm/worker.js", type: "application/javascript; charset=utf-8", cache: "public, max-age=300" },
-  "/tokenizer.js": { key: "wasm/tokenizer.js", type: "application/javascript; charset=utf-8", cache: "public, max-age=300" },
+const EXACT_FILES = {
+  "/": { key: "wasm_aurora/index.html", type: "text/html; charset=utf-8", cache: "public, max-age=180" },
+  "/index.html": { key: "wasm_aurora/index.html", type: "text/html; charset=utf-8", cache: "public, max-age=180" },
+  "/app": { key: "wasm_aurora/index.html", type: "text/html; charset=utf-8", cache: "public, max-age=180" },
+  "/app/": { key: "wasm_aurora/index.html", type: "text/html; charset=utf-8", cache: "public, max-age=180" },
+  "/favicon.ico": { key: "wasm_aurora/favicon.ico", type: "image/x-icon", cache: "public, max-age=604800" },
+  "/manifest.webmanifest": { key: "wasm_aurora/manifest.webmanifest", type: "application/manifest+json; charset=utf-8", cache: "public, max-age=86400" },
   "/meiiie.wasm": { key: "wasm/meiiie.wasm", type: "application/wasm", cache: "public, max-age=86400" },
   "/tokenizer.json": { key: "wasm/tokenizer.json", type: "application/json; charset=utf-8", cache: "public, max-age=86400" },
-  "/assets/favicon.ico": { key: "wasm/assets/favicon.ico", type: "image/x-icon", cache: "public, max-age=604800" },
-  "/favicon.ico": { key: "wasm/assets/favicon.ico", type: "image/x-icon", cache: "public, max-age=604800" },
-  "/assets/icon-192.png": { key: "wasm/assets/icon-192.png", type: "image/png", cache: "public, max-age=604800" },
-  "/assets/icon.svg": { key: "wasm/assets/icon.svg", type: "image/svg+xml", cache: "public, max-age=604800" },
-  "/assets/bevietnampro-400-latin.woff2": { key: "wasm/assets/bevietnampro-400-latin.woff2", type: "font/woff2", cache: "public, max-age=31536000, immutable" },
-  "/assets/bevietnampro-400-vietnamese.woff2": { key: "wasm/assets/bevietnampro-400-vietnamese.woff2", type: "font/woff2", cache: "public, max-age=31536000, immutable" },
-  "/assets/bevietnampro-600-latin.woff2": { key: "wasm/assets/bevietnampro-600-latin.woff2", type: "font/woff2", cache: "public, max-age=31536000, immutable" },
-  "/assets/bevietnampro-600-vietnamese.woff2": { key: "wasm/assets/bevietnampro-600-vietnamese.woff2", type: "font/woff2", cache: "public, max-age=31536000, immutable" },
-  "/assets/bevietnampro-700-latin.woff2": { key: "wasm/assets/bevietnampro-700-latin.woff2", type: "font/woff2", cache: "public, max-age=31536000, immutable" },
-  "/assets/bevietnampro-700-vietnamese.woff2": { key: "wasm/assets/bevietnampro-700-vietnamese.woff2", type: "font/woff2", cache: "public, max-age=31536000, immutable" },
   "/meiiie_1b_v4_q4.mbin": {
     key: "wasm/meiiie_1b_v4_q4.mbin",
     type: "application/octet-stream",
@@ -24,6 +14,42 @@ const ALLOWLIST = {
     large: true,
   },
 };
+
+const MIME_BY_EXT = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".mjs": "application/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".ico": "image/x-icon",
+  ".woff2": "font/woff2",
+  ".txt": "text/plain; charset=utf-8",
+  ".md": "text/markdown; charset=utf-8",
+  ".wasm": "application/wasm",
+};
+
+function resolveAsset(pathname) {
+  if (EXACT_FILES[pathname]) return EXACT_FILES[pathname];
+  if (pathname.startsWith("/app/")) {
+    const rel = pathname.slice("/app/".length);
+    if (!rel || rel.includes("..") || rel.includes("\\") || rel.startsWith("/")) return null;
+    const dot = rel.lastIndexOf(".");
+    const ext = dot >= 0 ? rel.slice(dot).toLowerCase() : "";
+    const type = MIME_BY_EXT[ext];
+    if (!type) return null;
+    const immutable = ext === ".woff2" || ext === ".png" || ext === ".ico";
+    return {
+      key: `wasm_aurora/${rel}`,
+      type,
+      cache: immutable ? "public, max-age=31536000, immutable" : "public, max-age=300",
+      large: false,
+    };
+  }
+  return null;
+}
 
 function baseHeaders(entry, obj, range) {
   const headers = new Headers();
@@ -62,7 +88,7 @@ export default {
     }
 
     const url = new URL(request.url);
-    const entry = ALLOWLIST[url.pathname];
+    const entry = resolveAsset(url.pathname);
     if (!entry) {
       return new Response("Not Found", { status: 404 });
     }

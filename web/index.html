@@ -1,129 +1,277 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="vi">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#ffffff" />
-  <title>Meiiie · Mô hình ngôn ngữ thuần Việt chạy trên trình duyệt</title>
-  <link rel="icon" href="./assets/favicon.ico" />
-  <link rel="apple-touch-icon" href="./assets/icon-192.png" />
-  <link rel="stylesheet" href="./app.css?v=2" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c0c0e">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Meiiie · Neko Aurora">
+<link rel="manifest" href="/app/manifest.webmanifest">
+<link rel="icon" href="/app/favicon.ico" sizes="any"><link rel="icon" href="/app/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/app/icon-180.png">
+<title>Meiiie 1B v4 · Neko Aurora (WASM)</title>
+<link rel="stylesheet" href="/app/aurora/fonts.css">
+<link rel="stylesheet" href="/app/aurora/aurora.css">
+<link rel="stylesheet" href="/app/style.css">
+<link rel="stylesheet" href="/app/network.css">
+<link rel="stylesheet" href="/app/cloud.css">
+<link rel="stylesheet" href="/app/pages.css">
+<link rel="stylesheet" href="/app/workspace.css?v=8">
+<script src="/app/theme.js"></script>
+<script src="/app/aurora/vendor/i18next.min.js"></script>
+<script src="/app/aurora/locales.js"></script>
+<script src="/app/meiiie-bridge.js?v=wasm1"></script>
+<script src="/app/i18n.js"></script>
+<script src="/app/startup.js"></script>
+  <script src="/app/md.js"></script><script src="/app/ux.js"></script>
+<script src="/app/aurora/icons.js" defer></script>
+<script src="/app/aurora/brands.js" defer></script>
+<script src="/app/network.js" defer></script>
+<script src="/app/cloud.js" defer></script>
+<script src="/app/memory-import.js" defer></script>
+<script src="/app/outbox.js" defer></script>
+<script src="/app/composer-drafts.js" defer></script>
+<script src="/app/upload-queue.js" defer></script>
+<script src="/app/selection-excerpt.js" defer></script>
+<script src="/app/schedule-editor.js" defer></script>
+<script src="/app/schedule-test.js" defer></script>
+<script src="/app/question-card.js" defer></script>
+<script src="/app/form-card.js" defer></script>
+<script src="/app/vault-contacts.js" defer></script>
+<script src="/app/downloads.js" defer></script>
+<script src="/app/mcp-authorization.js" defer></script>
+<script src="/app/pages.js" defer></script>
+<script src="/app/workspace.js" defer></script>
+<script src="/app/aurora/locale-settings.js" defer></script>
+<script src="/app/aurora/avatar-motion.js" defer></script>
+<script src="/app/app.js?v=5" defer></script>
+<link rel="stylesheet" href="/app/aurora/localization.css">
+<link rel="stylesheet" href="/app/aurora/experience.css?v=8">
+<link rel="stylesheet" href="/app/aurora/chat.css?v=8">
+<link rel="stylesheet" href="/app/meiiie-overrides.css?v=wasm1">
 </head>
 <body>
-  <div id="shell" class="shell" data-view="home">
-    <aside class="pane pane-home">
-      <div class="topbar">
-        <div class="brand">
-          <div class="brand-avatar"><img src="./assets/icon.svg" alt="Meiiie" /></div>
-          <span class="brand-name">Meiiie</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;">
-          <button id="statusChip" class="status-chip" data-state="idle" type="button" title="Trạng thái tải trọng số">
-            <span class="dot"></span>
-            <span id="statusText">Đang kiểm tra...</span>
-          </button>
-          <button id="newChatBtn" class="icon-btn" type="button" title="Cuộc trò chuyện mới" aria-label="Cuộc trò chuyện mới">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-          </button>
-        </div>
-      </div>
-
-      <div class="home-scroll">
-        <div class="section-head">
-          <span><strong>Bot &amp; nhóm</strong> &nbsp;2</span>
-          <span>100% Trên Máy</span>
-        </div>
-
-        <div id="mascotGrid" class="mascot-grid"></div>
-
-        <section id="lifecycleCard" class="lifecycle-card">
-          <div class="lc-top">
-            <div>
-              <div id="lcTitle" class="lc-title">Đang kiểm tra bộ nhớ đệm trình duyệt...</div>
-              <div id="lcDesc" class="lc-desc">Meiiie 1B v4 Q4 (634.8 MB) chạy trực tiếp bằng WebAssembly SIMD128 trên CPU máy bạn.</div>
-            </div>
-          </div>
-          <div id="lcNotice" class="lc-notice hidden"></div>
-          <div id="lcProgressWrap" style="display:none;">
-            <div class="progress-track"><div id="lcProgressFill" class="progress-fill"></div></div>
-            <div class="progress-meta" style="margin-top:6px;">
-              <span id="lcProgressLeft">0 / 634.8 MB</span>
-              <span id="lcProgressRight">0/40 phần</span>
-            </div>
-          </div>
-          <div class="lc-actions">
-            <button id="lcPrimaryBtn" class="btn" type="button">Tải &amp; Khởi chạy (635 MB)</button>
-            <button id="lcPauseBtn" class="btn ghost" type="button" style="display:none;">Tạm dừng</button>
-            <button id="lcPurgeBtn" class="btn danger" type="button" style="display:none;">Xóa cache</button>
-          </div>
-        </section>
-
-        <div id="botList" class="bot-list"></div>
-      </div>
-
-      <div class="search-bar-wrap">
-        <label class="search-pill">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input id="searchInput" type="search" placeholder="Tìm bot, tin nhắn..." autocomplete="off" />
-        </label>
-      </div>
-    </aside>
-
-    <section class="pane pane-chat">
-      <header class="chat-header">
-        <button id="backBtn" class="icon-btn btn-back-mobile" type="button" aria-label="Quay lại">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-        </button>
-
-        <button id="chatPill" class="chat-pill" type="button">
-          <span id="chatAvatar"></span>
-          <span class="chat-pill-info">
-            <span id="chatName" class="chat-pill-name">Meiiie · Hồn Tản Văn (PoE)</span>
-            <span id="chatStatus" class="chat-pill-status">WASM SIMD</span>
-          </span>
-        </button>
-
-        <button id="moreBtn" class="icon-btn" type="button" title="Quản lý trọng số &amp; bộ nhớ" aria-label="Cài đặt bộ nhớ">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
-        </button>
-      </header>
-
-      <main id="messages" class="messages"></main>
-
-      <div class="composer-zone">
-        <div class="quick-strip">
-          <span id="quickInfo">Meiiie 1B v4 · Hồn Tản Văn (PoE)</span>
-          <div class="quick-strip-actions">
-            <button id="switchBotBtn" class="mini-pill" type="button">Đổi bản</button>
-            <button id="resetConvBtn" class="mini-pill" type="button">Làm mới</button>
-          </div>
-        </div>
-        <div class="composer-pill">
-          <textarea id="composer" rows="1" placeholder="Hỏi Meiiie..."></textarea>
-          <button id="sendBtn" class="send-circle" type="button" aria-label="Gửi"></button>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <div id="storageModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-    <div class="modal">
-      <h3 id="modalTitle">Bộ nhớ &amp; Vòng đời tải Meiiie 1B v4</h3>
-      <div>
-        <div class="modal-row"><span>Nhân suy luận</span><strong>meiiie.wasm (96.6 KB)</strong></div>
-        <div class="modal-row"><span>Khả năng trình duyệt</span><strong id="modalSimdState">...</strong></div>
-        <div class="modal-row"><span>Bộ nhớ đệm trọng số</span><strong id="modalCacheState">0/40 phần</strong></div>
-        <div class="modal-row"><span>Hạn mức trình duyệt</span><strong id="modalQuotaState">...</strong></div>
-        <div class="modal-row"><span>Quyền riêng tư</span><strong>100% cục bộ · 0 máy chủ</strong></div>
-      </div>
-      <div class="lc-actions" style="justify-content:flex-end;">
-        <button id="modalLoadBtn" class="btn" type="button">Tải &amp; Khởi chạy</button>
-        <button id="modalPurgeBtn" class="btn danger" type="button">Xóa 635 MB cache</button>
-        <button id="modalCloseBtn" class="btn ghost" type="button">Đóng</button>
-      </div>
+<button type="button" class="workspace-skip" id="workspaceSkip">Đi đến nội dung</button>
+<div id="app">
+  <aside class="workspace-rail" id="workspaceRail" aria-label="Không gian làm việc">
+    <button type="button" class="workspace-home-button" id="workspaceHomeButton" aria-label="Hội thoại"><img src="/app/icon.svg" alt="" width="34" height="34"></button>
+    <button type="button" class="workspace-nav-button" id="workspaceMenuButton" aria-label="Điều hướng chính" popovertarget="workspaceNav"></button>
+    <nav id="workspaceNav" aria-label="Điều hướng chính" popover></nav>
+    <button type="button" class="workspace-nav-button" id="workspacePaletteButton" aria-label="Tìm nhanh" title="Tìm nhanh · Ctrl/Cmd+K"></button>
+    <button type="button" class="workspace-nav-button" id="workspaceSidebarToggle" aria-label="Thu gọn danh sách bot" aria-controls="list" aria-expanded="true"></button>
+  </aside>
+  <section class="screen" id="list" aria-label="Bot">
+    <header class="top">
+      <button class="me" id="meBtn" aria-label="Cài đặt"><img src="/app/icon.svg" alt="" width="36" height="36"></button>
+      <div class="workspace-brand"><span data-noi18n>Meiiie</span> <small>NEKO AURORA</small></div>
+      <div class="spacer"></div>
+      <button class="network-entry" id="networkBtn" type="button" aria-label="Giao tiếp agent" aria-haspopup="dialog" aria-expanded="false" aria-controls="networkDialog"><span id="networkIcon" aria-hidden="true"></span><span>Giao tiếp agent</span><span class="network-count hidden" id="networkUnread"></span></button>
+      <button class="icon-btn cloud-entry" id="cloudBtn" type="button" aria-label="Máy tính cloud của bot" title="Máy tính cloud" aria-haspopup="dialog" aria-expanded="false" aria-controls="cloudDialog"><span id="cloudIcon" aria-hidden="true">☁</span></button>
+      <button class="round" id="workspaceSearchButton" type="button" aria-label="Tìm nhanh" aria-haspopup="dialog" aria-controls="workspacePalette"></button>
+      <button class="round" id="newBtn" aria-label="Tạo mới" aria-haspopup="menu"></button>
+    </header>
+    <div class="workspace-list-heading"><h1>Bot &amp; nhóm</h1><output id="workspaceCount">0</output><button type="button" data-workspace-go="routines">Lịch chạy</button><button type="button" id="workspaceNewBot" aria-label="Tạo bot mới">+</button><button type="button" id="workspaceFilterToggle" aria-label="Lọc hội thoại" popovertarget="workspaceFilters"><span id="workspaceFilterLabel">Tất cả</span><span aria-hidden="true">⌄</span></button></div>
+    <div class="workspace-filters" id="workspaceFilters" role="group" aria-label="Lọc hội thoại" popover></div>
+    <div class="scroll" id="listScroll">
+      <section class="startup" id="startup" aria-label="Neko Aurora">
+        <p id="startupStatus" role="status">Đang mở Neko Aurora…</p>
+        <button class="pill soft" type="button" id="startupRetry">Tải lại</button>
+      </section>
+      <div class="featured" id="featured"></div>
+      <article class="brief" id="brief"></article>
+      <ul class="rows" id="rows"></ul>
+      <p class="empty hidden" id="empty"></p>
     </div>
+    <button class="unread-pill hidden" id="unreadPill"></button>
+    <div class="dock">
+      <button class="round glass" id="appsBtn" aria-label="Kết nối ứng dụng"></button>
+      <label class="searchbar glass"><span id="searchIc"></span><input id="search" type="search" placeholder="Tìm bot, nhóm…" autocomplete="off" aria-label="Tìm"></label>
+    </div>
+  </section>
+  <section class="workspace-empty" id="workspaceEmpty" aria-labelledby="workspaceEmptyTitle" hidden>
+    <h2 id="workspaceEmptyTitle">Tạo bot đầu tiên</h2>
+    <p>Chọn một bot trong danh sách hoặc tạo bot mới để bắt đầu trò chuyện.</p>
+    <div><button type="button" class="workspace-primary" id="workspaceCreateBot">Tạo bot mới</button><button type="button" class="workspace-secondary" id="workspaceShowHidden" hidden>Hiện bot đã ẩn</button></div>
+  </section>
+  <section class="workspace-routines" id="workspaceRoutines" aria-labelledby="workspaceRoutinesTitle" hidden>
+    <header class="workspace-page-header"><button type="button" class="workspace-button" id="workspaceRoutinesBack" aria-label="Về hội thoại">‹</button><div><h2 id="workspaceRoutinesTitle">Lịch chạy</h2><p>Công việc lặp lại của các bot, trong cùng một nơi.</p></div><button type="button" class="workspace-button" id="workspaceRoutineReload">Tải lại</button></header>
+    <div class="workspace-routine-scroll"><div class="workspace-routine-toolbar"><label for="workspaceRoutineFilter">Hiển thị</label><select id="workspaceRoutineFilter"><option value="">Tất cả bot</option></select></div><p id="workspaceRoutineStatus" role="status"></p><div id="workspaceRoutineRows"></div><div class="workspace-empty-state" id="workspaceRoutineEmpty" hidden><h3>Để bot nhớ việc giúp bạn.</h3><p>Chưa có lịch trong danh sách này. Mở hội thoại với một bot và mô tả công việc cùng thời điểm bạn muốn thực hiện.</p><button type="button" class="workspace-secondary" data-workspace-go="chat">Về hội thoại</button></div></div>
+  </section>
+  <div class="net hidden" id="netBanner" role="status" aria-live="polite"></div>
+  <section class="screen thread off" id="thread" aria-label="Hội thoại">
+    <header class="float-top">
+      <button class="fab" id="backBtn" aria-label="Quay lại"></button>
+      <button class="who" id="whoBtn" aria-label="Xem hồ sơ"><span class="face-slot" id="threadAvatar" aria-hidden="true"></span><span class="title"><b id="threadName" data-noi18n></b><small id="threadState"></small><small id="threadModel" data-noi18n></small></span></button>
+      <div class="workspace-thread-tools" id="workspaceThreadTools" aria-label="Công cụ của bot" hidden></div>
+      <button class="fab" id="threadMore" aria-label="Thêm" aria-haspopup="menu"></button>
+    </header>
+    <div class="scroll" id="messages"></div>
+    <button class="jump hidden" id="jumpBtn" type="button" aria-label="Xuống tin mới nhất"></button>
+    <section id="uploadQueue" class="upload-queue hidden" aria-label="Ảnh chờ tải lên"></section>
+    <div class="composer-model"><button type="button" id="composerAI" data-noi18n aria-label="Chọn AI cho bot" aria-haspopup="dialog" aria-controls="extSheet"></button><button type="button" id="meiiieTermsBtn" aria-label="Điều khoản dữ liệu huấn luyện" title="Xem điều khoản sử dụng dữ liệu hội thoại">Điều khoản dữ liệu</button><button type="button" id="meiiieClearBtn" hidden aria-label="Làm mới phiên trò chuyện" title="Xóa lịch sử phiên hiện tại để Meiiie bắt đầu lại sạch sẽ">↻ Làm mới phiên</button><button type="button" id="composerStop" hidden aria-label="Dừng">Dừng</button></div>
+    <form class="composer" id="composer">
+      <div class="ask">
+        <button type="button" class="fab plus" id="plusBtn" aria-label="Thêm" aria-haspopup="menu"></button>
+        <textarea id="input" rows="1" placeholder="Hỏi bot" enterkeyhint="send"></textarea>
+        <button type="button" class="mic" id="micBtn" aria-label="Nói để nhập"></button>
+        <button class="send" aria-label="Gửi"></button>
+      </div>
+    </form>
+  </section>
+  <section class="screen profile off" id="profile" aria-label="Hồ sơ bot">
+    <header class="float-top">
+      <button class="fab" id="profBack" aria-label="Quay lại"></button>
+      <span class="spacer"></span>
+      <button class="fab" id="profShare" aria-label="Chia sẻ"></button>
+      <button class="fab" id="profMore" aria-label="Thêm" aria-haspopup="menu"></button>
+    </header>
+    <div class="scroll" id="profBody"></div>
+  </section>
+  <div class="scrim hidden" id="scrim"></div>
+  <div class="menu glass hidden" id="threadMenu" role="menu">
+    <button role="menuitem" id="tmClear"><span class="mi" data-i="trash-2"></span>Làm mới phiên chat</button>
+    <button role="menuitem" id="tmProfile"><span class="mi" data-i="circle-user"></span>Xem hồ sơ</button>
+    <button role="menuitem" id="tmFind"><span class="mi" data-i="search"></span>Tìm trong chat</button>
+    <button role="menuitem" id="tmShare"><span class="mi" data-i="share"></span>Chia sẻ</button>
+  </div>
+  <div class="menu glass hidden" id="profMenu" role="menu">
+    <button role="menuitem" id="pmCopy"><span class="mi" data-i="copy"></span>Sao chép ID</button>
+    <button role="menuitem" id="pmPin"><span class="mi" data-i="star"></span><span id="pmPinT">Ghim</span></button>
+    <button role="menuitem" id="pmArch"><span class="mi" data-i="folder"></span>Lưu trữ</button>
+  </div>
+  <div class="menu glass hidden up" id="plusMenu" role="menu">
+    <button role="menuitem" id="activityBtn"><span class="mi" data-i="list-checks"></span>Đang làm gì</button>
+    <button role="menuitem" id="pmGroup"><span class="mi" data-i="users"></span>Nhóm chat mới</button>
+    <button role="menuitem" id="pmRef"><span class="mi" data-i="message-circle"></span>Tham chiếu một chat</button>
+    <button role="menuitem" id="pmImg"><span class="mi" data-i="folder"></span>Gửi ảnh</button>
+  </div>
+  <div class="findbar glass hidden" id="findBar"><span class="mi" data-i="search"></span><input id="findInput" type="search" placeholder="Tìm trong chat" aria-label="Tìm trong chat"><span id="findCount"></span><button class="text-btn" id="findClose">Xong</button></div>
+  <div class="menu glass hidden" id="newMenu" role="menu">
+    <button role="menuitem" id="menuBot"><span class="mi" data-i="plus"></span>Bot mới</button>
+    <button role="menuitem" id="menuPage"><span class="mi" data-i="file-text"></span>Trang tài liệu mới</button>
+    <button role="menuitem" id="menuGroup"><span class="mi" data-i="users"></span>Nhóm chat mới</button>
   </div>
 
-  <script type="module" src="./app.js?v=2"></script>
+  <section class="sheet hidden" id="sheet" role="dialog" aria-label="Bot mới">
+    <div class="grip" id="grip"></div>
+    <header class="sheet-top"><button class="icon-btn close" id="cancelBtn" aria-label="Đóng"></button><b id="sheetTitle">Bot mới</b><span class="w44"></span></header>
+    <div class="scroll sheet-body" id="sheetBody">
+      <div class="stage" id="preview"></div>
+      <input class="field" id="agentName" maxlength="28" placeholder="Đặt tên cho bot" aria-label="Tên bot" autocomplete="off">
+      <input class="field sub-field" id="agentDesc" maxlength="80" placeholder="Bot này làm gì? (tuỳ chọn)" aria-label="Mô tả">
+      <h3 class="label">Hình dạng</h3><div class="shapes" id="shapes"></div>
+      <h3 class="label">Màu</h3><div class="colors" id="colors"></div>
+    </div>
+    <div class="sheet-foot"><button class="cta" id="createBtn" disabled>Tạo bot</button></div>
+  </section>
+
+  <section class="sheet hidden" id="groupSheet" role="dialog" aria-label="Nhóm chat mới">
+    <div class="grip"></div>
+    <header class="sheet-top"><button class="icon-btn close" id="closeGroup" aria-label="Đóng"></button><b>Nhóm chat mới</b><button class="pill" id="groupNext" disabled>Tiếp</button></header>
+    <div class="to"><span>Tới:</span><div class="chips" id="groupChips"></div><input id="groupSearch" placeholder="Tìm bot" autocomplete="off" aria-label="Tìm bot"></div>
+    <input class="field group-name" id="groupName" maxlength="40" placeholder="Tên nhóm (tuỳ chọn)" aria-label="Tên nhóm">
+    <ul class="scroll pick" id="groupList"></ul>
+  </section>
+
+  <section class="sheet hidden" id="settings" role="dialog" aria-label="Cài đặt">
+    <div class="grip"></div>
+    <header class="sheet-top"><button class="icon-btn close" id="closeSettings" aria-label="Đóng"></button><b>Cài đặt</b><span class="w44"></span></header>
+    <div class="scroll grouped" id="settingsBody"></div>
+  </section>
+
+  <section class="sheet full hidden" id="connectors" role="dialog" aria-label="Kết nối">
+    <header class="sheet-top"><button class="icon-btn close frost" id="closeConnectors" aria-label="Đóng"></button><b class="ttl">Kết nối</b><span class="conn-pill" id="connCount"></span></header>
+    <div class="scroll conn-body" id="connBody"></div>
+  </section>
+
+  <section class="sheet full hidden" id="connSetup" role="dialog" aria-label="Thiết lập kết nối">
+    <header class="sheet-top"><button class="icon-btn close frost" id="closeSetup" aria-label="Quay lại"></button><b class="ttl" id="setupTitle"></b><span class="w44"></span></header>
+    <div class="scroll setup-body" id="setupBody"></div>
+  </section>
+
+  <aside class="sheet activity hidden" id="activity" aria-label="Hoạt động"><div class="grip"></div><header class="sheet-top"><span class="w44"></span><b>Đang làm gì</b><button class="text-btn" id="closeActivity">Xong</button></header><ol class="scroll" id="log"></ol></aside>
+  <aside class="sheet themes hidden" id="delAcct" aria-label="Xoá tài khoản"><div class="grip"></div><header class="sheet-top"><span class="w44"></span><b>Xoá tài khoản</b><button class="text-btn" id="closeDelAcct">Huỷ</button></header><div class="scroll" id="delAcctBody"></div></aside>
+  <aside class="sheet themes hidden" id="vaultSheet" aria-label="Vault"><div class="grip"></div><header class="sheet-top"><span class="w44"></span><b>Vault</b><button class="text-btn" id="closeVault">Xong</button></header><div class="scroll" id="vaultBody"></div></aside>
+  <aside class="sheet themes hidden" id="memSheet" aria-label="Bộ nhớ"><div class="grip"></div><header class="sheet-top"><span class="w44"></span><b id="memTitle">Bộ nhớ</b><button class="text-btn" id="closeMem">Xong</button></header><div class="scroll" id="memBody"></div></aside>
+  <input type="file" id="imgPick" accept="image/*" class="hidden">
+  <aside class="sheet themes hidden" id="extSheet" aria-label="Cài đặt thêm"><div class="grip"></div><header class="sheet-top"><span class="w44"></span><b id="extTitle">AI &amp; công cụ</b><button class="text-btn" id="closeExt">Xong</button></header><div class="scroll" id="extBody"></div></aside>
+  <aside class="sheet themes hidden" id="refSheet" aria-label="Tham chiếu chat"><div class="grip"></div><header class="sheet-top"><span class="w44"></span><b>Kèm một chat làm ngữ cảnh</b><button class="text-btn" id="closeRef">Huỷ</button></header><div class="scroll" id="refBody"></div></aside>
+  <aside class="sheet themes hidden" id="usageSheet" aria-label="Mức dùng"><div class="grip"></div><header class="sheet-top"><span class="w44"></span><b>Mức dùng AI</b><button class="text-btn" id="closeUsage">Xong</button></header><div class="scroll" id="usageBody"></div></aside>
+  <aside class="sheet themes hidden" id="themes" aria-label="Giao diện"><div class="grip"></div><header class="sheet-top"><span class="w44"></span><b>Giao diện</b><button class="text-btn" id="closeThemes">Xong</button></header><div class="scroll" id="themeList"></div></aside>
+  <section class="login hidden" id="login" aria-label="Đăng nhập chủ sở hữu"><form id="loginForm"><img id="loginMark" class="login-mark" src="/app/icon-192.png" width="72" height="72" alt="" aria-hidden="true"><h1>Neko Aurora</h1><p class="sub">Nhập mã chủ sở hữu để mở.</p><input id="loginCode" type="password" autocomplete="current-password" placeholder="Mã chủ sở hữu" aria-label="Mã chủ sở hữu"><button class="pill wide">Mở</button></form></section>
+  <div class="toast" id="toast" role="status"></div>
+  <dialog class="network-dialog" id="networkDialog" aria-labelledby="networkTitle" aria-describedby="networkIntro">
+    <header class="network-top"><div><h1 id="networkTitle">Giao tiếp agent</h1><p id="networkIntro">Gửi thông tin hoặc đánh thức một phiên agent trong không gian của bạn.</p></div><button class="icon-btn" id="networkClose" type="button" aria-label="Đóng giao tiếp agent">×</button></header>
+    <div class="network-notice" id="networkNotice" role="status" aria-live="polite"></div>
+    <div class="network-layout">
+      <aside class="network-directory" aria-label="Danh bạ agent">
+        <div class="network-directory-head"><h2>Danh bạ</h2><button class="network-text-btn" id="networkRefresh" type="button">Làm mới</button></div>
+        <label class="network-search"><span id="networkSearchIcon" aria-hidden="true"></span><input id="networkSearch" type="search" placeholder="Tìm tên hoặc bí danh" aria-label="Tìm phiên agent" autocomplete="off"></label>
+        <p class="network-caption" id="networkDirectoryCount"></p>
+        <ul class="network-sessions" id="networkSessions"></ul>
+        <p class="network-empty" id="networkNoSessions">Đang tải danh bạ…</p>
+      </aside>
+      <section class="network-mailbox" aria-labelledby="networkMailboxTitle">
+        <header class="network-mailbox-head"><div><h2 id="networkMailboxTitle" data-noi18n>Hộp thư</h2><p id="networkSessionMeta" data-noi18n></p></div><span class="network-mail-count" id="networkMailCount"></span></header>
+        <ol class="network-messages" id="networkMessages" aria-label="Tin nhắn giao tiếp agent"></ol>
+        <p class="network-empty" id="networkNoMessages">Chọn một phiên để xem hộp thư.</p>
+        <form class="network-composer" id="networkComposer">
+          <label class="network-target-label" for="networkTarget">Gửi tới</label><select id="networkTarget" required aria-label="Phiên nhận tin"><option value="">Chọn phiên agent</option></select>
+          <label class="network-sr-only" for="networkText">Nội dung tin nhắn</label><textarea id="networkText" rows="3" placeholder="Nêu thông tin hoặc việc bạn muốn agent làm…" aria-describedby="networkTextCount networkWakeHint" required></textarea>
+          <div class="network-compose-meta"><span id="networkTextCount">0 byte</span><span id="networkFileLimits"></span></div>
+          <ul class="network-draft-files" id="networkDraftFiles" aria-label="File đính kèm"></ul>
+          <fieldset class="network-send-mode"><legend class="network-sr-only">Cách gửi</legend><label><input type="radio" name="networkMode" value="fyi" checked><span>FYI · chỉ gửi thông tin</span></label><label><input type="radio" name="networkMode" value="wake"><span>Đánh thức agent</span></label></fieldset>
+          <p class="network-caption network-wake-hint" id="networkWakeHint">FYI lưu vào hộp thư, không bắt đầu lượt mô hình. Agent có thể nhận thông tin ở lượt sau.</p>
+          <p class="network-form-error hidden" id="networkFormError" role="alert"></p>
+          <div class="network-composer-actions"><button class="network-file-btn" id="networkPickFiles" type="button"><span id="networkFileIcon" aria-hidden="true"></span>Đính kèm văn bản</button><input type="file" id="networkFiles" multiple accept=".txt,.md,.csv,.json,.log,.yaml,.yml,.xml,.toml,.ini,.js,.ts,.py,.go,.rs,.html,.css,text/*,application/json" hidden><button class="network-send-btn" id="networkSend" type="submit" disabled>Gửi FYI</button></div>
+        </form>
+      </section>
+    </div>
+  </dialog>
+  <dialog class="cloud-dialog" id="cloudDialog" aria-labelledby="cloudTitle" aria-describedby="cloudIntro">
+    <header class="cloud-top"><div><h1 id="cloudTitle">Máy tính cloud</h1><p id="cloudIntro">Trình duyệt riêng của bot chạy trên cloud. Bạn xem và can thiệp tại đây.</p></div><button class="icon-btn" id="cloudDismiss" type="button" aria-label="Đóng cửa sổ máy tính cloud">×</button></header>
+    <div class="cloud-toolbar">
+      <label for="cloudBot">Bot</label><select id="cloudBot"><option value="">Chọn bot</option></select>
+      <button class="cloud-button" id="cloudRefresh" type="button">Quan sát mới</button>
+      <span class="cloud-badge" id="cloudStatus" role="status">Chưa tải trạng thái</span>
+    </div>
+    <p class="cloud-notice" id="cloudNotice" role="status" aria-live="polite"></p>
+    <div class="cloud-uncertain hidden" id="cloudUncertain" role="alert"><p id="cloudUncertainText"></p><details><summary>Mã yêu cầu đang giữ</summary><code id="cloudPendingIds" data-noi18n></code></details><button class="cloud-button" id="cloudResolve" type="button" disabled>Tôi đã kiểm tra trang · cho phép thao tác mới</button></div>
+    <div class="cloud-layout">
+      <section class="cloud-display" aria-labelledby="cloudScreenTitle">
+        <div class="cloud-screen-head"><div><h2 id="cloudScreenTitle">Màn hình riêng</h2><p id="cloudPage" data-noi18n>Chưa mở trình duyệt</p></div><div class="cloud-screen-tools"><span class="cloud-badge" id="cloudAuth">Đăng nhập chưa xác minh</span><button class="cloud-button" id="cloudExpand" type="button" aria-haspopup="dialog" aria-controls="cloudZoom" aria-expanded="false" disabled>Phóng to màn hình</button></div></div>
+        <div class="cloud-screen">
+          <button class="cloud-frame-pick hidden" id="cloudFramePick" type="button" aria-label="Chọn một điểm trên màn hình cloud" aria-describedby="cloudPointHint" disabled><img id="cloudFrame" alt="Màn hình trình duyệt cloud chỉ dành cho chủ sở hữu" draggable="false"></button>
+          <div class="cloud-screen-empty" id="cloudFrameEmpty"><span aria-hidden="true">▱</span><p id="cloudFrameMessage">Chọn bot để xem trạng thái máy cloud.</p></div>
+        </div>
+        <p class="cloud-caption" id="cloudPointHint">Khi bạn giữ điều khiển, chọn điểm trên ảnh rồi bấm tại tọa độ bên cạnh. QR và ảnh chỉ được tải trong phiên chủ sở hữu.</p>
+        <details class="cloud-observation"><summary>Nội dung quan sát dạng văn bản</summary><pre id="cloudObservation" data-noi18n>Chưa có quan sát.</pre></details>
+      </section>
+      <aside class="cloud-controls" aria-label="Điều khiển máy tính cloud">
+        <section class="cloud-section" aria-labelledby="cloudControlTitle"><h2 id="cloudControlTitle">Quyền điều khiển</h2><p class="cloud-caption" id="cloudControlState">Chưa tải trạng thái.</p><div class="cloud-actions"><button class="cloud-button primary" id="cloudOpen" type="button" disabled>Mở trình duyệt</button><button class="cloud-button" id="cloudTake" type="button" disabled>Nhận điều khiển</button><button class="cloud-button" id="cloudPause" type="button" disabled>Tạm dừng agent</button><button class="cloud-button" id="cloudResume" type="button" aria-describedby="cloudGrantHint" disabled>Cho phép agent dùng hồ sơ này</button><button class="cloud-button danger" id="cloudStop" type="button" disabled>Đóng trình duyệt cloud</button></div><p class="cloud-caption" id="cloudGrantHint">Quyền dùng hồ sơ không xác minh danh tính Zalo hoặc xác nhận đăng nhập thành công.</p><p class="cloud-caption">Đóng trình duyệt vẫn giữ hồ sơ trên cloud. Đóng cửa sổ này chỉ ẩn màn hình.</p></section>
+        <form class="cloud-section" id="cloudNavigate"><label class="cloud-label" for="cloudUrl">Địa chỉ Zalo</label><div class="cloud-inline"><input id="cloudUrl" type="url" value="https://chat.zalo.me/" autocomplete="off" spellcheck="false" maxlength="2048" required><button class="cloud-button" id="cloudGo" type="submit" disabled>Mở trang</button></div></form>
+        <form class="cloud-section" id="cloudTargetForm" autocomplete="off"><h2>Thao tác trực tiếp</h2><label class="cloud-label" for="cloudTarget">Phần tử trong quan sát hiện tại</label><select id="cloudTarget" disabled><option value="">Quan sát mới để chọn phần tử</option></select><div class="cloud-actions"><button class="cloud-button" id="cloudClick" type="button" disabled>Bấm phần tử</button></div><label class="cloud-label" for="cloudText">Văn bản, mật khẩu hoặc mã · gửi thẳng tới trình duyệt</label><input id="cloudText" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="16384" data-1p-ignore data-lpignore="true" aria-describedby="cloudTextHint" disabled><p class="cloud-caption" id="cloudTextHint">Mục nhập được che, không đưa vào chat hoặc lưu trên thiết bị. Điền không tự bấm đăng nhập hay gửi tin.</p><button class="cloud-button" id="cloudFill" type="submit" disabled>Điền vào phần tử</button><label class="cloud-label" for="cloudKey">Phím</label><div class="cloud-inline"><select id="cloudKey" disabled><option value="Enter">Enter</option><option value="Tab">Tab</option><option value="Escape">Escape</option><option value="Backspace">Backspace</option><option value="ArrowUp">Mũi tên lên</option><option value="ArrowDown">Mũi tên xuống</option><option value="PageUp">Page Up</option><option value="PageDown">Page Down</option></select><button class="cloud-button" id="cloudPress" type="button" disabled>Nhấn phím</button></div></form>
+        <form class="cloud-section" id="cloudPointForm"><h2>Vị trí trên ảnh</h2><div class="cloud-coordinates"><label for="cloudX">X<input id="cloudX" type="number" min="0" step="1" inputmode="numeric" disabled></label><label for="cloudY">Y<input id="cloudY" type="number" min="0" step="1" inputmode="numeric" disabled></label><button class="cloud-button" id="cloudPoint" type="submit" disabled>Bấm tại tọa độ</button></div><p class="cloud-caption" id="cloudPointState">Chưa chọn điểm.</p><div class="cloud-actions"><button class="cloud-button" id="cloudScrollUp" type="button" disabled>Cuộn lên</button><button class="cloud-button" id="cloudScrollDown" type="button" disabled>Cuộn xuống</button></div></form>
+        <form class="cloud-section" id="cloudVaultForm"><div class="cloud-section-head"><h2>Dùng Vault</h2><button class="cloud-text-button" id="cloudVaultRefresh" type="button">Làm mới</button></div><label class="cloud-label" for="cloudVaultItem">Mục đăng nhập</label><select id="cloudVaultItem" disabled><option value="">Đang tải mục đăng nhập…</option></select><dl class="cloud-vault-review"><div><dt>Trang đã lưu</dt><dd id="cloudVaultSite" data-noi18n>—</dd></div><div><dt>Trang hiện tại</dt><dd id="cloudVaultOrigin" data-noi18n>—</dd></div></dl><label class="cloud-confirm"><input id="cloudVaultConfirm" type="checkbox" disabled><span>Tôi cho phép điền mục này vào đúng trang hiện tại, chỉ trong lần này.</span></label><button class="cloud-button" id="cloudVaultFill" type="submit" disabled>Duyệt &amp; điền lần này</button><p class="cloud-caption" id="cloudVaultHint">Chỉ tải tên và trang của mục đăng nhập. Giá trị thật được điền trên cloud, không tự gửi form.</p></form>
+      </aside>
+    </div>
+    <footer class="cloud-privacy">Phiên đăng nhập được giữ trong hồ sơ riêng của bot. Aurora không dùng hồ sơ trình duyệt cá nhân trên máy của bạn. “Đã chuyển thao tác” không xác nhận đăng nhập hay gửi tin thành công.</footer>
+    <dialog class="cloud-zoom" id="cloudZoom" aria-labelledby="cloudZoomTitle" aria-describedby="cloudZoomHint">
+      <header class="cloud-zoom-top"><div><h2 id="cloudZoomTitle">Màn hình mở rộng</h2><p id="cloudZoomHint">Chỉ xem · ảnh mới tiếp tục cập nhật. Chọn 100% để đọc QR ở kích thước gốc; thao tác vẫn ở cửa sổ điều khiển.</p></div><button class="cloud-button" id="cloudZoomNative" type="button" aria-pressed="false" aria-label="Hiện ảnh ở kích thước gốc 100%">100%</button><button class="icon-btn" id="cloudZoomClose" type="button" aria-label="Thu gọn màn hình mở rộng">×</button></header>
+      <div class="cloud-zoom-stage" id="cloudZoomStage" tabindex="0" role="region" aria-label="Ảnh mở rộng; dùng phím mũi tên hoặc Page Down để cuộn ở 100%"><img id="cloudZoomFrame" alt="Màn hình riêng mở rộng, chỉ xem" draggable="false"></div>
+    </dialog>
+  </dialog>
+</div>
+<dialog class="workspace-palette" id="workspacePalette" aria-labelledby="workspacePaletteTitle">
+  <header><h2 id="workspacePaletteTitle">Đi đâu tiếp theo?</h2><button type="button" id="workspacePaletteClose" aria-label="Đóng tìm nhanh">Esc</button></header>
+  <input id="workspaceQuery" type="text" role="combobox" aria-expanded="true" aria-controls="workspaceResults" aria-autocomplete="list" aria-label="Tìm bot hoặc chức năng" placeholder="Tìm bot hoặc chức năng…" autocomplete="off">
+  <div class="workspace-results" id="workspaceResults" role="listbox" aria-label="Kết quả tìm nhanh"></div>
+  <p id="workspacePaletteEmpty" hidden>Không tìm thấy kết quả phù hợp.</p>
+  <footer>↑ ↓ để chọn · Enter để mở · Esc để đóng</footer>
+</dialog>
 </body>
 </html>
