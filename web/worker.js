@@ -1,9 +1,10 @@
 import { MeiiieTokenizer } from "./tokenizer.js";
 
-const CACHE_NAME = "meiiie-1b-v4-q4-chunks-v1";
-const CHUNK_PREFIX = "/__meiiie_cache__/meiiie_1b_v4_q4_v1/part-";
+const CACHE_NAME = "meiiie-1b-v4-q8-chunks-v1";
+const OLD_CACHE_NAMES = ["meiiie-1b-v4-q4-chunks-v1"];
+const CHUNK_PREFIX = "/__meiiie_cache__/meiiie_1b_v4_q8_v1/part-";
 const CHUNK_SIZE = 16 * 1024 * 1024;
-const EXPECTED_WEIGHT_BYTES = 665637024;
+const EXPECTED_WEIGHT_BYTES = 1116524704;
 const EXPECTED_MAGIC = "MEIIIE01";
 const SIMD_PROBE_WASM = new Uint8Array([
   0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
@@ -12,6 +13,8 @@ const SIMD_PROBE_WASM = new Uint8Array([
   0x0a, 0x08, 0x01, 0x06, 0x00, 0x41, 0x00, 0xfd, 0x0f, 0x0b,
 ]);
 const TURN_LEAK_RE = /\n\s*(?:Người\s+đối\s+diện|Mình\s+(?:đáp|nghĩ|trả\s+lời)|Bạn\s+(?:nói|hỏi)|(?:Anh|Cô)\s+ấy\s+(?:đáp|hỏi|nói))/i;
+const SELF_GREETING_VOCATIVE_RE = /(?:^|[\s,!.?])(?:chào(?:\s+(?:bạn|cậu|anh|chị|em|mọi\s+người|buổi\s+(?:sáng|trưa|chiều|tối)))?|xin\s+chào|hello|hi|trò\s+chuyện\s+(?:cùng|với)|nói\s+chuyện\s+(?:cùng|với)|gặp|cùng|với)[\s,!:]*$/i;
+const PUNCT_SPAM_TAIL_RE = /(['"`.,;:!?~^*_=\-/\\|])\1{3,}\s*$/;
 
 let wasm = null;
 let mem = null;
@@ -26,6 +29,8 @@ let maxSeqLen = 0;
 let activeKvLen = 1024;
 let tok = null;
 let quoteStopIds = [];
+let selfNameStarterIds = [];
+let nonWordIds = new Set();
 
 let initInFlight = false;
 let genInFlight = false;
@@ -96,6 +101,9 @@ async function probeStatus() {
   let cacheApiAvailable = typeof caches !== "undefined";
   if (cacheApiAvailable) {
     try {
+      for (const oldName of OLD_CACHE_NAMES) {
+        try { await caches.delete(oldName); } catch (_) {}
+      }
       const cache = await caches.open(CACHE_NAME);
       for (let i = 0; i < totalParts; i++) {
         const match = await cache.match(chunkCacheKey(i));
@@ -225,10 +233,24 @@ async function initEngine({ wasmUrl, tokenizerUrl, weightsUrl, maxKvLen }) {
 
     tok = new MeiiieTokenizer(await tokRes.json());
     quoteStopIds = [];
+    nonWordIds = new Set();
     for (let i = 0; i < tok.idToToken.length; i++) {
-      const piece = tok.decode([i], false);
-      if (piece.includes('"') || piece.includes("\u201d")) quoteStopIds.push(i);
+      const pieceRaw = tok.decode([i], false);
+      if (pieceRaw.includes('"') || pieceRaw.includes("\u201d")) quoteStopIds.push(i);
+      const pieceClean = tok.decode([i], true);
+      if (!/[\p{L}\p{N}]/u.test(pieceClean)) nonWordIds.add(i);
     }
+    const protectedStarters = new Set();
+    for (const safe of [" Mình", "Mình", " mình", "mình", " Mọi", "Mọi"]) {
+      const ids = tok.encode(safe);
+      if (ids.length) protectedStarters.add(ids[0]);
+    }
+    const selfBanSet = new Set();
+    for (const cand of [" Meiiie", " meiiie", "Meiiie", "meiiie", " Mei", " mei"]) {
+      const ids = tok.encode(cand);
+      if (ids.length && !protectedStarters.has(ids[0])) selfBanSet.add(ids[0]);
+    }
+    selfNameStarterIds = Array.from(selfBanSet);
 
     let cache = null;
     try { cache = await caches.open(CACHE_NAME); } catch (_) {}
@@ -324,13 +346,13 @@ async function initEngine({ wasmUrl, tokenizerUrl, weightsUrl, maxKvLen }) {
         } catch (ce) {
           cache = null;
           chunk = null;
-          throw new Error(`Không lưu được mảnh ${i + 1}/40 vào bộ nhớ đệm (${ce && ce.message ? ce.message : ce}).`);
+          throw new Error(`Không lưu được mảnh ${i + 1}/${totalParts} vào bộ nhớ đệm (${ce && ce.message ? ce.message : ce}).`);
         }
         chunk = null;
         emitProgress(i + 1, false, i === totalParts - 1);
       }
 
-      self.postMessage({ type: "status", stage: "parse", message: "Đang nạp 634.8 MB từ bộ nhớ đệm vào WASM..." });
+      self.postMessage({ type: "status", stage: "parse", message: `Đang nạp ${(totalBytes / (1024 * 1024)).toFixed(1)} MB (Q8 nguyên bản) vào WASM...` });
       if (!wasm) {
         const wasmBytes = await wasmRes.arrayBuffer();
         const inst = await WebAssembly.instantiate(wasmBytes, makeWasiImports());
@@ -341,18 +363,18 @@ async function initEngine({ wasmUrl, tokenizerUrl, weightsUrl, maxKvLen }) {
       freeWasmAllocations();
       weightsPtr = wasm.meiiie_alloc(totalBytes);
       if (!weightsPtr) {
-        throw new Error("Trình duyệt không cấp phát đủ ~710 MB bộ nhớ WASM. 40/40 mảnh đã được lưu sẵn; hãy đóng bớt tab hoặc mở trên máy tính.");
+        throw new Error(`Trình duyệt không cấp phát đủ ~1.14 GB bộ nhớ WASM cho bản Q8 nguyên bản. Đủ ${totalParts}/${totalParts} mảnh đã lưu sẵn; hãy đóng bớt tab hoặc mở trên máy tính.`);
       }
       for (let i = 0; i < totalParts; i++) {
         const start = i * CHUNK_SIZE;
         const end = Math.min(totalBytes - 1, start + CHUNK_SIZE - 1);
         const expLen = end - start + 1;
         const cachedResp = await cache.match(chunkCacheKey(i));
-        if (!cachedResp) throw new Error(`Thiếu mảnh cache ${i + 1}/40. Hãy bấm Tải tiếp.`);
+        if (!cachedResp) throw new Error(`Thiếu mảnh cache ${i + 1}/${totalParts}. Hãy bấm Tải tiếp.`);
         const ab = await cachedResp.arrayBuffer();
         if (ab.byteLength !== expLen) {
           try { await cache.delete(chunkCacheKey(i)); } catch (_) {}
-          throw new Error(`Mảnh cache ${i + 1}/40 sai kích thước. Hãy bấm Tải tiếp.`);
+          throw new Error(`Mảnh cache ${i + 1}/${totalParts} sai kích thước. Hãy bấm Tải tiếp.`);
         }
         new Uint8Array(mem.buffer, weightsPtr + start, expLen).set(new Uint8Array(ab));
       }
@@ -367,7 +389,7 @@ async function initEngine({ wasmUrl, tokenizerUrl, weightsUrl, maxKvLen }) {
       freeWasmAllocations();
       weightsPtr = wasm.meiiie_alloc(totalBytes);
       if (!weightsPtr) {
-        throw new Error("Trình duyệt không cấp phát đủ ~710 MB bộ nhớ WASM. Hãy đóng bớt tab hoặc mở trên máy tính.");
+        throw new Error("Trình duyệt không cấp phát đủ ~1.14 GB bộ nhớ WASM cho bản Q8 nguyên bản. Hãy đóng bớt tab hoặc mở trên máy tính.");
       }
       for (let i = 0; i < totalParts; i++) {
         if (signal.aborted) throw new DOMException("Aborted", "AbortError");
@@ -593,9 +615,45 @@ function logSoftmaxInPlace(arr) {
   for (let i = 0; i < arr.length; i++) arr[i] -= lse;
 }
 
-function sampleTopP(scores, banned, temperature, topP, minP) {
+function sampleTopP(scores, banned, generatedIds, prevAssistantIds, temperature, topP, minP) {
   for (const tid of banned) {
     if (tid >= 0 && tid < scores.length) scores[tid] = -Infinity;
+  }
+  const pos = generatedIds.length;
+  if (nonWordIds.size && pos >= 2 && generatedIds[pos - 1] === generatedIds[pos - 2]) {
+    const lastTid = generatedIds[pos - 1];
+    if (nonWordIds.has(lastTid) && lastTid >= 0 && lastTid < scores.length) {
+      scores[lastTid] = -Infinity;
+    }
+  }
+  if (prevAssistantIds && prevAssistantIds.length) {
+    if (pos === 0 && prevAssistantIds.length >= 4) {
+      const tid = prevAssistantIds[0];
+      if (tid >= 0 && tid < scores.length) {
+        scores[tid] = scores[tid] > 0 ? scores[tid] / 1.35 : scores[tid] * 1.35;
+      }
+    } else if (pos >= 1 && pos < prevAssistantIds.length) {
+      let matchPref = true;
+      for (let i = 0; i < pos; i++) {
+        if (generatedIds[i] !== prevAssistantIds[i]) { matchPref = false; break; }
+      }
+      if (matchPref) {
+        const tid = prevAssistantIds[pos];
+        if (tid >= 0 && tid < scores.length) {
+          scores[tid] = scores[tid] > 0 ? scores[tid] / 2.5 : scores[tid] * 2.5;
+        }
+      }
+    }
+    if (pos >= 3 && prevAssistantIds.length >= 4) {
+      const t0 = generatedIds[pos - 3], t1 = generatedIds[pos - 2], t2 = generatedIds[pos - 1];
+      const lim = prevAssistantIds.length - 3;
+      for (let j = 0; j < lim; j++) {
+        if (prevAssistantIds[j] === t0 && prevAssistantIds[j + 1] === t1 && prevAssistantIds[j + 2] === t2) {
+          const nxt = prevAssistantIds[j + 3];
+          if (nxt >= 0 && nxt < scores.length) scores[nxt] -= 5.5;
+        }
+      }
+    }
   }
   if (temperature <= 0) {
     let bestI = 0, bestV = -Infinity;
@@ -604,7 +662,7 @@ function sampleTopP(scores, banned, temperature, topP, minP) {
     }
     return bestI;
   }
-  const K = 96;
+  const K = 160;
   const topIdx = new Int32Array(K);
   const topVal = new Float32Array(K);
   topVal.fill(-Infinity);
@@ -612,14 +670,14 @@ function sampleTopP(scores, banned, temperature, topP, minP) {
   for (let i = 0; i < scores.length; i++) {
     const v = scores[i] * invT;
     if (v > topVal[K - 1]) {
-      let pos = K - 1;
-      while (pos > 0 && v > topVal[pos - 1]) {
-        topVal[pos] = topVal[pos - 1];
-        topIdx[pos] = topIdx[pos - 1];
-        pos--;
+      let p = K - 1;
+      while (p > 0 && v > topVal[p - 1]) {
+        topVal[p] = topVal[p - 1];
+        topIdx[p] = topIdx[p - 1];
+        p--;
       }
-      topVal[pos] = v;
-      topIdx[pos] = i;
+      topVal[p] = v;
+      topIdx[p] = i;
     }
   }
   const maxV = topVal[0];
@@ -636,13 +694,15 @@ function sampleTopP(scores, banned, temperature, topP, minP) {
   let keptSum = 0;
   let cum = 0;
   for (let i = 0; i < K; i++) {
-    if (i > 0 && (probs[i] < thresh || cum > topP)) {
+    const p = probs[i];
+    cum += p;
+    if (i > 0 && (p < thresh || (cum - p) > topP)) {
       probs[i] = 0;
     } else {
-      cum += probs[i];
-      keptSum += probs[i];
+      keptSum += p;
     }
   }
+  if (keptSum <= 0) return topIdx[0];
   let r = Math.random() * keptSum;
   for (let i = 0; i < K; i++) {
     r -= probs[i];
@@ -693,7 +753,19 @@ async function generateReply({ messages, mode, requestId }) {
 
     const tPrefill = performance.now() - t0;
     const tGenStart = performance.now();
+    const prevAssistantIds = [];
+    for (let i = messages.length - 1; i >= Math.max(0, messages.length - 8); i--) {
+      const m = messages[i];
+      if (m && m.role === "assistant" && String(m.content || "").trim()) {
+        const idsM = tok.encode(String(m.content).trim());
+        if (idsM.length) {
+          if (prevAssistantIds.length) prevAssistantIds.push(-1);
+          for (const tid of idsM) prevAssistantIds.push(tid);
+        }
+      }
+    }
     const gen = [];
+    let decodedSoFar = "";
     let emitted = "";
     let stopReason = genAbort ? "cancelled" : "length";
     let overrideFinal = null;
@@ -711,6 +783,13 @@ async function generateReply({ messages, mode, requestId }) {
       }
 
       const banned = collectNgramBanned(gen, 7);
+      if (selfNameStarterIds.length) {
+        if (step === 0) {
+          for (const bid of selfNameStarterIds) banned.add(bid);
+        } else if (step < 18 && gen.length && SELF_GREETING_VOCATIVE_RE.test(decodedSoFar)) {
+          for (const bid of selfNameStarterIds) banned.add(bid);
+        }
+      }
       let nextId = 0;
       if (isPoe) {
         lsBuf.set(new Float32Array(mem.buffer, lgPtr0, vocabSize));
@@ -725,8 +804,8 @@ async function generateReply({ messages, mode, requestId }) {
         logSoftmaxInPlace(lsBuf);
         logSoftmaxInPlace(lcBuf);
         for (let i = 0; i < vocabSize; i++) fused[i] = 0.45 * lsBuf[i] + 0.55 * lcBuf[i];
-        const decSoFar = tok.decode(gen).replace(/\ufffd+$/, "").trimEnd();
-        if (step >= taperSteps && decSoFar && ".!?…\u201d\"".includes(decSoFar.slice(-1)) && innerQuoteDepth(decSoFar) === 0) {
+        const decTrim = decodedSoFar.trimEnd();
+        if (step >= taperSteps && decTrim && ".!?…\u201d\"".includes(decTrim.slice(-1)) && innerQuoteDepth(decTrim) === 0) {
           let pStop = 0;
           let bestSid = tok.stopIds[0];
           let bestLp = -Infinity;
@@ -736,11 +815,11 @@ async function generateReply({ messages, mode, requestId }) {
           }
           if (pStop >= 0.45 && bestLp > fused[bestSid]) fused[bestSid] = bestLp;
         }
-        nextId = sampleTopP(fused, banned, 0.62, 0.92, 0.06);
+        nextId = sampleTopP(fused, banned, gen, prevAssistantIds, 0.62, 0.92, 0.06);
       } else {
         lcBuf.set(new Float32Array(mem.buffer, lgPtr0, vocabSize));
         applyRawRepPenalty(lcBuf, gen, 1.13);
-        nextId = sampleTopP(lcBuf, banned, 0.65, 0.94, 0.06);
+        nextId = sampleTopP(lcBuf, banned, gen, prevAssistantIds, 0.65, 0.94, 0.06);
       }
 
       if (tok.stopIds.includes(nextId)) { stopReason = "stop"; break; }
@@ -754,6 +833,13 @@ async function generateReply({ messages, mode, requestId }) {
       }
 
       const decoded = tok.decode(gen).replace(/\ufffd+$/, "");
+      decodedSoFar = decoded;
+      if (PUNCT_SPAM_TAIL_RE.test(decoded)) {
+        stopReason = "stop";
+        const cleaned = decoded.replace(PUNCT_SPAM_TAIL_RE, "").trimEnd();
+        overrideFinal = trimIncompleteTail(isPoe ? stripDanglingQuote(splitPoeStop(cleaned, 12)[1]) : cleaned);
+        break;
+      }
       let clean = decoded;
       if (isPoe) {
         const [hit, part] = splitPoeStop(decoded, 12);

@@ -7,6 +7,12 @@ const EXACT_FILES = {
   "/manifest.webmanifest": { key: "wasm_aurora/manifest.webmanifest", type: "application/manifest+json; charset=utf-8", cache: "public, max-age=86400" },
   "/meiiie.wasm": { key: "wasm/meiiie.wasm", type: "application/wasm", cache: "public, max-age=300" },
   "/tokenizer.json": { key: "wasm/tokenizer.json", type: "application/json; charset=utf-8", cache: "public, max-age=86400" },
+  "/meiiie_1b_v4_q8.mbin": {
+    key: "wasm/meiiie_1b_v4_q8.mbin",
+    type: "application/octet-stream",
+    cache: "public, max-age=31536000, immutable",
+    large: true,
+  },
   "/meiiie_1b_v4_q4.mbin": {
     key: "wasm/meiiie_1b_v4_q4.mbin",
     type: "application/octet-stream",

@@ -1,13 +1,13 @@
 (function () {
   "use strict";
 
-  const STORE_KEY = "meiiie.aurora.wasm.v1";
+  const STORE_KEY = "meiiie.aurora.wasm.v2";
   const REAL_FETCH = window.fetch.bind(window);
   const REAL_ES = window.EventSource;
   const params = new URLSearchParams(location.search);
-  const WEIGHTS_URL = params.get("weights") || "/meiiie_1b_v4_q4.mbin";
+  const WEIGHTS_URL = params.get("weights") || "/meiiie_1b_v4_q8.mbin";
   const TOKENIZER_URL = params.get("tokenizer") || "/tokenizer.json";
-  const WASM_URL = "/meiiie.wasm?v=wasm2";
+  const WASM_URL = "/meiiie.wasm?v=wasm3";
 
   try {
     if (!localStorage.getItem("neko-aurora-lang")) {
@@ -15,7 +15,7 @@
     }
   } catch (_) {}
 
-  if (location.hash === "#meiiie-1b-v4-poe") {
+  if (location.hash === "#meiiie-1b-v4-poe" || location.hash === "#meiiie-1b-v4-base") {
     try { history.replaceState(null, "", "#meiiie-tanvan"); } catch (_) {}
   }
 
@@ -33,16 +33,9 @@
   const WASM_MODELS = [
     {
       id: "meiiie-1b-v4-poe",
-      name: "Meiiie 1B · Hồn Tản Văn (PoE)",
-      short_name: "Meiiie 1B · Hồn Văn (PoE)",
-      params_label: "1.06B · Q4 WASM",
-      available: true,
-    },
-    {
-      id: "meiiie-1b-v4-base",
-      name: "Meiiie 1B · Bản Gốc 25B (1x)",
-      short_name: "Meiiie 1B · Bản Gốc (1x)",
-      params_label: "1.06B · Q4 WASM",
+      name: "Meiiie 1B · Hồn Tản Văn (PoE Q8)",
+      short_name: "Meiiie 1B · Hồn Văn (PoE Q8)",
+      params_label: "1.06B · Q8 WASM",
       available: true,
     },
   ];
@@ -89,33 +82,17 @@
       {
         id: "meiiie-tanvan",
         name: "Meiiie · Hồn Tản Văn (PoE)",
-        desc: "Hợp nhất Tích Chuyên gia 0.45 logP(<|tanvan|>) + 0.55 logP(BaseChat) trên trọng số gốc 25B sạch, chạy 100% trên trình duyệt.",
+        desc: "Bản Q8 nguyên bản (khớp 99.998% FP32), hợp nhất 0.45 logP(<|tanvan|>) + 0.55 logP(BaseChat) trên trọng số gốc 25B, chạy 100% trên trình duyệt.",
         av: { shape: 7, color: 9 },
         pin: true,
         status: "idle",
         t,
-        snip: "Trò chuyện thấm chất văn chương, tự nhiên, chạy cục bộ bằng WASM.",
+        snip: "Trò chuyện thấm chất văn chương bản gốc Q8, chạy cục bộ bằng WASM.",
         modelSel: encodeSelection("meiiie-1b-v4-poe", "chat"),
         starters: [
           "Hôm nay trời mưa buồn quá, nói gì đó cho mình đỡ nặng lòng đi.",
           "Viết một đoạn tả cảnh mùa đông thật sâu lắng xem.",
           "Bạn biết bài thơ nào hay về mùa thu không? Đọc cho mình nghe vài câu nhé.",
-        ],
-      },
-      {
-        id: "meiiie-1b-v4-base",
-        name: "Meiiie 1B · Bản Gốc 25B",
-        desc: "Bản gốc 25B dùng chung trọng số WASM RAM với PoE (đổi 0 giây), chạy nhanh gấp ~1.7x và bám sự thật tốt hơn.",
-        av: { shape: 5, color: 4 },
-        pin: true,
-        status: "idle",
-        t,
-        snip: "Chạy đơn nhánh 1x nhanh hơn, giữ giọng đời thường.",
-        modelSel: encodeSelection("meiiie-1b-v4-base", "chat"),
-        starters: [
-          "Ê Meiiie, tối nay trời mát ghê ha.",
-          "Theo bạn, hạnh phúc thật sự là gì?",
-          "Gợi ý vài việc nhẹ nhàng để kết thúc một ngày mệt mỏi.",
         ],
       },
     ];
@@ -220,14 +197,14 @@
       return {
         warn: true,
         isIOS: true,
-        text: "Bản WASM mới đã tối ưu RAM xuống ~710 MB (KV 512) và tải vào cache trước khi nạp RAM. Trên iPhone đời mới (6-8 GB RAM) có thể thử chạy trực tiếp; nếu Safari tự tải lại tab do giới hạn bộ nhớ, hãy dùng máy tính hoặc Android RAM >= 8 GB.",
+        text: "Bản Q8 nguyên bản (1.06 GB, khớp 99.998% FP32) giữ trọn chất văn, tải vào cache chỉ tốn ~20 MB RAM nhưng khi nạp WASM cần ~1.14 GB RAM. Nếu Safari iOS tự tải lại tab do giới hạn RAM mỗi tab, hãy mở trên máy tính (Chrome/Edge/Firefox) hoặc Android RAM >= 8 GB.",
       };
     }
     if (memGb > 0 && memGb <= 4) {
       return {
         warn: true,
         isIOS: false,
-        text: `Thiết bị báo ~${memGb} GB RAM. Hãy đóng bớt các tab khác trước khi nạp ~710 MB vào bộ nhớ WASM.`,
+        text: `Thiết bị báo ~${memGb} GB RAM. Hãy đóng bớt các tab khác trước khi nạp ~1.14 GB bản Q8 nguyên bản vào bộ nhớ WASM.`,
       };
     }
     return { warn: false, isIOS: false, text: "" };
@@ -240,22 +217,22 @@
   let probeInfo = {
     simdSupported: true,
     cacheApiAvailable: true,
-    totalBytes: 665637024,
-    totalParts: 40,
+    totalBytes: 1116524704,
+    totalParts: 67,
     cachedParts: 0,
     cachedBytes: 0,
     fullyCached: false,
     quotaBytes: 0,
     usageBytes: 0,
   };
-  let progressInfo = { loaded: 0, total: 665637024, part: 0, totalParts: 40, speedMb: 0, etaSec: null, fromCacheNow: false };
+  let progressInfo = { loaded: 0, total: 1116524704, part: 0, totalParts: 67, speedMb: 0, etaSec: null, fromCacheNow: false };
   let activeRun = null;
   let pendingReplyJob = null;
   let reqCounter = 0;
 
   function ensureWorker() {
     if (wasmWorker) return wasmWorker;
-    wasmWorker = new Worker("/app/worker.js?v=wasm2", { type: "module" });
+    wasmWorker = new Worker("/app/worker.js?v=wasm3", { type: "module" });
     wasmWorker.onmessage = (ev) => handleWorkerMessage(ev.data || {});
     wasmWorker.onerror = (err) => {
       lastError = `Lỗi Worker WASM: ${err.message || "không xác định"}`;
@@ -289,7 +266,8 @@
   }
 
   function purgeWasmCache() {
-    if (probeInfo.cachedParts > 0 && !confirm("Xóa toàn bộ 635 MB bộ nhớ đệm trọng số khỏi trình duyệt?")) return;
+    const sizeLbl = `${(probeInfo.totalBytes / (1024 * 1024)).toFixed(0)} MB`;
+    if (probeInfo.cachedParts > 0 && !confirm(`Xóa toàn bộ ${sizeLbl} bộ nhớ đệm trọng số Q8 khỏi trình duyệt?`)) return;
     ensureWorker();
     lastError = "";
     pendingReplyJob = null;
@@ -435,7 +413,7 @@
     }
     const { modelId } = decodeSelection(agent.modelSel || DB.defaultSelection);
     const spec = WASM_MODELS.find((m) => m.id === modelId) || WASM_MODELS[0];
-    const mode = modelId === "meiiie-1b-v4-base" ? "base" : "poe";
+    const mode = "poe";
     const taskId = userMsg.taskId || uid("t");
     const requestId = ++reqCounter;
 
@@ -467,7 +445,7 @@
     }
     pendingReplyJob = { agent, userMsg };
     agent.status = "working";
-    agent.activeModel = probeInfo.fullyCached ? "Đang nạp từ cache (< 1s)..." : "Chờ tải Meiiie 1B (635 MB)...";
+    agent.activeModel = probeInfo.fullyCached ? "Đang nạp Q8 từ cache (< 2s)..." : "Chờ tải Meiiie 1B Q8 (1.06 GB)...";
     emitSSE("agent", hydrateAgent(agent));
     if (probeInfo.fullyCached) {
       startWasmDownloadOrHydrate();
@@ -490,13 +468,13 @@
       wrap.setAttribute("aria-modal", "true");
       wrap.innerHTML = `
         <div class="meiiie-consent-card meiiie-wasm-card">
-          <div class="meiiie-consent-badge"><span class="meiiie-consent-badge-dot" id="mwDot"></span>Meiiie 1B v4 · WebAssembly SIMD128 (0 Máy Chủ)</div>
-          <h2 class="meiiie-consent-title" id="mwTitle">Chạy Meiiie 1B v4 trực tiếp trên máy bạn</h2>
-          <p class="meiiie-consent-lead" id="mwLead">Toàn bộ suy luận chạy cục bộ bằng CPU trình duyệt của bạn, không gửi dữ liệu ra ngoài. Chỉ cần tải 1 lần 634.8 MB (chia 40 mảnh 16 MB hỗ trợ tải tiếp nếu rớt mạng) và lưu vào bộ nhớ đệm.</p>
+          <div class="meiiie-consent-badge"><span class="meiiie-consent-badge-dot" id="mwDot"></span>Meiiie 1B v4 · Q8 Nguyên Bản (WASM SIMD128)</div>
+          <h2 class="meiiie-consent-title" id="mwTitle">Chạy Meiiie 1B v4 Q8 trực tiếp trên máy bạn</h2>
+          <p class="meiiie-consent-lead" id="mwLead">Bản Q8 nguyên bản (khớp 99.998% FP32), giữ trọn chất văn Tản Văn PoE, chạy 100% cục bộ bằng CPU trình duyệt. Chỉ cần tải 1 lần 1,064.8 MB (chia 67 mảnh 16 MB hỗ trợ tải tiếp nếu rớt mạng).</p>
           <div class="meiiie-wasm-notice hidden" id="mwNotice"></div>
           <div class="meiiie-wasm-progress hidden" id="mwProgWrap">
             <div class="meiiie-wasm-track"><div class="meiiie-wasm-fill" id="mwProgFill"></div></div>
-            <div class="meiiie-wasm-meta"><span id="mwProgLeft">0 / 634.8 MB</span><span id="mwProgRight">0/40 phần</span></div>
+            <div class="meiiie-wasm-meta"><span id="mwProgLeft">0 / 1,064.8 MB</span><span id="mwProgRight">0/67 phần</span></div>
           </div>
           <ul class="meiiie-consent-points meiiie-wasm-stats">
             <li><strong>Bộ nhớ đệm:</strong> <span id="mwStatCache">Đang kiểm tra...</span></li>
@@ -504,9 +482,9 @@
             <li><strong>Hạn mức lưu trữ:</strong> <span id="mwStatQuota">...</span></li>
           </ul>
           <div class="meiiie-consent-actions meiiie-wasm-actions">
-            <button type="button" class="meiiie-consent-accept" id="mwStartBtn">Tải &amp; Khởi chạy (635 MB)</button>
+            <button type="button" class="meiiie-consent-accept" id="mwStartBtn">Tải &amp; Khởi chạy Q8 (1.06 GB)</button>
             <button type="button" class="meiiie-wasm-sec hidden" id="mwPauseBtn">Tạm dừng</button>
-            <button type="button" class="meiiie-wasm-danger hidden" id="mwPurgeBtn">Xóa 635 MB cache</button>
+            <button type="button" class="meiiie-wasm-danger hidden" id="mwPurgeBtn">Xóa 1.06 GB cache</button>
             <button type="button" class="meiiie-wasm-sec" id="mwCloseBtn">Đóng</button>
           </div>
         </div>
@@ -533,18 +511,18 @@
       box.innerHTML = `
         <div class="meiiie-wasm-banner-top">
           <div>
-            <div class="meiiie-wasm-banner-title" id="mwbTitle">Meiiie 1B v4 · Chạy 100% trên trình duyệt</div>
+            <div class="meiiie-wasm-banner-title" id="mwbTitle">Meiiie 1B v4 Q8 · Chạy 100% trên trình duyệt</div>
             <div class="meiiie-wasm-banner-sub" id="mwbSub">Đang kiểm tra bộ nhớ đệm trình duyệt...</div>
           </div>
           <div class="meiiie-wasm-banner-btns">
-            <button type="button" class="meiiie-wasm-b-primary" id="mwbStartBtn">Tải (635 MB)</button>
+            <button type="button" class="meiiie-wasm-b-primary" id="mwbStartBtn">Tải Q8 (1.06 GB)</button>
             <button type="button" class="meiiie-wasm-b-ghost hidden" id="mwbPauseBtn">Tạm dừng</button>
             <button type="button" class="meiiie-wasm-b-ghost" id="mwbManageBtn">Chi tiết</button>
           </div>
         </div>
         <div class="meiiie-wasm-progress hidden" id="mwbProgWrap">
           <div class="meiiie-wasm-track"><div class="meiiie-wasm-fill" id="mwbProgFill"></div></div>
-          <div class="meiiie-wasm-meta"><span id="mwbProgLeft">0 / 634.8 MB</span><span id="mwbProgRight">0/40 phần</span></div>
+          <div class="meiiie-wasm-meta"><span id="mwbProgLeft">0 / 1,064.8 MB</span><span id="mwbProgRight">0/67 phần</span></div>
         </div>
         <div class="meiiie-wasm-notice hidden" id="mwbNotice"></div>
       `;
@@ -581,20 +559,20 @@
 
     if (termsBtn) {
       if (engineState === "ready" || engineState === "generating") {
-        termsBtn.textContent = "✓ WASM 1B · Máy bạn";
+        termsBtn.textContent = "✓ Q8 1B · Máy bạn";
         termsBtn.dataset.wasmState = "ready";
       } else if (engineState === "downloading" || engineState === "hydrating") {
         const pct = progressInfo.total ? Math.round((progressInfo.loaded / progressInfo.total) * 100) : 0;
-        termsBtn.textContent = engineState === "hydrating" ? "Đang nạp RAM..." : `Đang tải ${pct}% (${progressInfo.part}/${progressInfo.totalParts})`;
+        termsBtn.textContent = engineState === "hydrating" ? "Đang nạp RAM Q8..." : `Đang tải ${pct}% (${progressInfo.part}/${progressInfo.totalParts})`;
         termsBtn.dataset.wasmState = "loading";
       } else if (probeInfo.fullyCached) {
-        termsBtn.textContent = "⚡ Đã lưu · Bấm nạp";
+        termsBtn.textContent = "⚡ Đã lưu Q8 · Bấm nạp";
         termsBtn.dataset.wasmState = "cached";
       } else if (probeInfo.cachedParts > 0) {
         termsBtn.textContent = `Tải tiếp (${probeInfo.cachedParts}/${probeInfo.totalParts})`;
         termsBtn.dataset.wasmState = "partial";
       } else {
-        termsBtn.textContent = "Tải 1B WASM (635 MB)";
+        termsBtn.textContent = "Tải Q8 (1.06 GB)";
         termsBtn.dataset.wasmState = "idle";
       }
     }
@@ -625,8 +603,8 @@
       }
 
       if (engineState === "ready" || engineState === "generating") {
-        mTitle.textContent = "Meiiie 1B v4 đang chạy trên CPU máy bạn";
-        mLead.textContent = "Trọng số 634.8 MB đã nạp vào WASM SIMD128. Bạn có thể đổi qua lại giữa Hồn Tản Văn (PoE) và Bản Gốc 25B trong 0 giây.";
+        mTitle.textContent = "Meiiie 1B v4 Q8 đang chạy trên CPU máy bạn";
+        mLead.textContent = "Trọng số Q8 nguyên bản (1,064.8 MB, khớp 99.998% FP32) đã nạp vào WASM SIMD128 cho Hồn Tản Văn PoE.";
         mProg.classList.add("hidden");
         mStart.disabled = true;
         mStart.textContent = "Đã sẵn sàng trong RAM";
@@ -635,8 +613,8 @@
       } else if (engineState === "downloading" || engineState === "hydrating") {
         const pct = progressInfo.total ? Math.min(100, (progressInfo.loaded / progressInfo.total) * 100) : 0;
         const curMb = (progressInfo.loaded / (1024 * 1024)).toFixed(1);
-        mTitle.textContent = customStatus || (engineState === "hydrating" ? "Đang dựng đồ thị & KV-cache..." : "Đang tải trọng số Meiiie 1B v4 Q4...");
-        mLead.textContent = "Tải từng mảnh 16 MB trực tiếp vào WASM (không nhân đôi RAM). Tạm dừng bất cứ lúc nào vẫn giữ nguyên phần đã tải.";
+        mTitle.textContent = customStatus || (engineState === "hydrating" ? "Đang dựng đồ thị Q8 & KV-cache..." : "Đang tải Meiiie 1B v4 Q8 nguyên bản...");
+        mLead.textContent = "Tải từng mảnh 16 MB vào cache (~20 MB RAM) rồi mới nạp WASM. Tạm dừng bất cứ lúc nào vẫn giữ nguyên tiến độ.";
         mProg.classList.remove("hidden");
         mFill.style.width = `${pct.toFixed(1)}%`;
         mLeft.textContent = `${curMb} / ${totalMb} MB (${pct.toFixed(0)}%)`;
@@ -651,9 +629,9 @@
         mPause.classList.add("hidden");
         mStart.disabled = !probeInfo.simdSupported;
         if (probeInfo.fullyCached) {
-          mTitle.textContent = "Đã lưu đủ 40/40 mảnh trên trình duyệt";
-          mLead.textContent = "Bấm Khởi chạy ngay để nạp từ bộ nhớ đệm trong dưới 1 giây (0 MB tải mạng).";
-          mStart.textContent = "Khởi chạy ngay (< 1s)";
+          mTitle.textContent = `Đã lưu đủ ${probeInfo.totalParts}/${probeInfo.totalParts} mảnh Q8 trên trình duyệt`;
+          mLead.textContent = "Bấm Khởi chạy ngay để nạp từ bộ nhớ đệm trong ~1-2 giây (0 MB tải mạng).";
+          mStart.textContent = "Khởi chạy ngay (< 2s)";
           mProg.classList.add("hidden");
           mPurge.classList.remove("hidden");
         } else if (probeInfo.cachedParts > 0) {
@@ -667,9 +645,9 @@
           mRight.textContent = `${probeInfo.cachedParts}/${probeInfo.totalParts} phần`;
           mPurge.classList.remove("hidden");
         } else {
-          mTitle.textContent = "Tải Meiiie 1B v4 chạy trên CPU máy bạn";
-          mLead.textContent = "Tải 1 lần 634.8 MB (chia 40 mảnh 16 MB hỗ trợ tải tiếp), tự lưu bộ nhớ đệm trình duyệt. Hoàn toàn riêng tư, 0 máy chủ suy luận.";
-          mStart.textContent = "Tải & Khởi chạy (635 MB)";
+          mTitle.textContent = "Tải Meiiie 1B v4 Q8 nguyên bản";
+          mLead.textContent = `Tải 1 lần ${totalMb} MB (chia ${probeInfo.totalParts} mảnh 16 MB hỗ trợ tải tiếp), giữ nguyên 99.998% chất văn FP32. Hoàn toàn riêng tư, 0 máy chủ suy luận.`;
+          mStart.textContent = "Tải & Khởi chạy Q8 (1.06 GB)";
           mProg.classList.add("hidden");
           mPurge.classList.add("hidden");
         }
@@ -703,8 +681,8 @@
       if (engineState === "downloading" || engineState === "hydrating") {
         const pct = progressInfo.total ? Math.min(100, (progressInfo.loaded / progressInfo.total) * 100) : 0;
         const curMb = (progressInfo.loaded / (1024 * 1024)).toFixed(1);
-        bTitle.textContent = customStatus || (engineState === "hydrating" ? "Đang nạp Meiiie 1B vào WASM..." : `Đang tải Meiiie 1B Q4 (${pct.toFixed(0)}%)`);
-        bSub.textContent = "40 mảnh 16 MB · Tự lưu cache, tạm dừng không mất tiến độ.";
+        bTitle.textContent = customStatus || (engineState === "hydrating" ? "Đang nạp Meiiie 1B Q8 vào WASM..." : `Đang tải Meiiie 1B Q8 (${pct.toFixed(0)}%)`);
+        bSub.textContent = `${probeInfo.totalParts} mảnh 16 MB · Tự lưu cache, tạm dừng không mất tiến độ.`;
         bProg.classList.remove("hidden");
         bFill.style.width = `${pct.toFixed(1)}%`;
         bLeft.textContent = `${curMb} / ${totalMb} MB`;
@@ -718,23 +696,23 @@
         bStart.classList.remove("hidden");
         bStart.disabled = !probeInfo.simdSupported;
         if (probeInfo.fullyCached) {
-          bTitle.textContent = "Đã lưu sẵn Meiiie 1B v4 (634.8 MB)";
-          bSub.textContent = "Chạy 100% cục bộ · Bấm Khởi chạy hoặc nhắn tin để nạp < 1s.";
+          bTitle.textContent = `Đã lưu sẵn Meiiie 1B v4 Q8 (${totalMb} MB)`;
+          bSub.textContent = "Bản Q8 nguyên bản (99.998% FP32) · Bấm Khởi chạy hoặc nhắn tin để nạp.";
           bStart.textContent = "Khởi chạy";
           bProg.classList.add("hidden");
         } else if (probeInfo.cachedParts > 0) {
           const pct = Math.round((probeInfo.cachedParts / probeInfo.totalParts) * 100);
           bTitle.textContent = `Đang tải dở ${probeInfo.cachedParts}/${probeInfo.totalParts} phần (${pct}%)`;
-          bSub.textContent = "Bấm Tải tiếp để hoàn tất trọng số trên máy bạn.";
+          bSub.textContent = "Bấm Tải tiếp để hoàn tất trọng số Q8 trên máy bạn.";
           bStart.textContent = "Tải tiếp";
           bProg.classList.remove("hidden");
           bFill.style.width = `${pct}%`;
           bLeft.textContent = `${cachedMb} / ${totalMb} MB`;
           bRight.textContent = `${probeInfo.cachedParts}/${probeInfo.totalParts} phần`;
         } else {
-          bTitle.textContent = "Meiiie 1B v4 · Chạy trên CPU máy bạn";
-          bSub.textContent = "Tải 1 lần 635 MB (40 mảnh tải tiếp được) · Riêng tư 100%.";
-          bStart.textContent = "Tải & Chạy";
+          bTitle.textContent = "Meiiie 1B v4 · Hồn Tản Văn Q8 (Nguyên bản)";
+          bSub.textContent = `Tải 1 lần 1.06 GB (${probeInfo.totalParts} mảnh tải tiếp được) · Giữ trọn 99.998% chất văn FP32.`;
+          bStart.textContent = "Tải Q8 & Chạy";
           bProg.classList.add("hidden");
         }
       }
